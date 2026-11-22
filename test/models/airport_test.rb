@@ -69,4 +69,12 @@ class AirportTest < ActiveSupport::TestCase
     assert_equal "Our name for it", Airport.find_by(ident: "KNEW").name
     assert_equal 1, Airport.where(ident: "KNEW").count
   end
+
+  test "looks up several codes at once, and measures distances in nautical miles" do
+    found = Airport.lookup_all([ "1b9", "BID", "KOQU", "NOPE", nil ])
+    assert_equal({ "1B9" => "K1B9", "BID" => "KBID", "KOQU" => "KOQU" }, found.transform_values(&:airtrail_code))
+    assert_in_delta 26.8, found["KOQU"].distance_nm(found["BID"]), 0.5
+    assert_in_delta 0, found["KOQU"].distance_nm(found["KOQU"]), 0.001
+    assert_nil found["KOQU"].distance_nm(Airport.new(ident: "X"))
+  end
 end

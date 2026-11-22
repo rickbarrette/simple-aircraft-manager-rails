@@ -21,6 +21,14 @@ A **Ground Aircraft** squawk notifies everyone else on the aircraft who turned o
 
 For inoperative equipment that isn't required, **Defer** records the decision. You confirm each condition of 14 CFR 91.213(d): not required by the type certificate, equipment list, 91.205 or another rule, nor by an AD; removed or deactivated and placarded *Inoperative*; and that a pilot or mechanic has determined it isn't a hazard. You record who decided and in which role. A deferred squawk no longer grounds the aircraft. **Undo deferral** (owners) reverses it.
 
+## Print for a shop
+
+**Print for shop** (above the open squawks) makes a PDF work list to hand to a shop. Tick the squawks to include (all open ones are ticked to start), add an optional note to the shop (when you need the aircraft back, how to reach you), and choose whether to include photos and space for the shop's notes.
+
+The PDF starts with the aircraft: tail number, make and model, serial number, airframe total time, and each engine and propeller with its serial number, total time and time since overhaul. Then who prepared it (name, email, date) and your note. Each squawk follows in priority order with what was reported, the component and its serial number, who reported it and when, notes, any 91.213(d) deferral, up to four photos (other attachments are counted), and lines for the work performed, a Done box, initials and date.
+
+Anyone on the aircraft can print it. Printing is recorded in the aircraft's history.
+
 ## Resolve a squawk
 
 Owners and Mechanics (the **Manage squawks** permission) choose **Resolve**. You can record the fix as a logbook entry at the same time: the date, logbook, airframe total time, work performed and who signed it off. A resolved squawk can be **Reopen**ed.

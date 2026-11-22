@@ -3,6 +3,7 @@
 <section class="card">
   <div class="card-header">
     <h2 class="card-title"><%= t(".open_squawks") %></h2>
+    <% if @active.any? %><%= link_to t(".print_for_shop"), new_aircraft_squawk_print_path(@aircraft), class: "btn-secondary btn-sm" %><% end %>
   </div>
   <% if @active.any? %><%= render "squawks/table", squawks: @active, aircraft: @aircraft %><% else %><%= empty_state t(".no_open_squawks") %><% end %>
 </section>

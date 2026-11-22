@@ -3,6 +3,7 @@
     Links in it open in the whole page (target _top). %>
 <% blank = tag.span("—", class: "text-slate-300") %>
 <% qty = ->(v) { v ? number_with_precision(v, precision: 2, strip_insignificant_zeros: true) : blank } %>
+<% nm = ->(v) { t(".distance_nm", distance: number_with_delimiter(v.round)) } %>
 <%= turbo_frame_tag "flight-days-#{page}", target: "_top", class: "block" do %>
   <% days.each do |day| %>
     <details class="group flight-day border-b border-slate-100">
@@ -13,6 +14,15 @@
           <% if day.track_log? %><span class="ml-1" role="img" title="<%= t(".gps_track_attached") %>" aria-label="<%= t(".gps_track_attached") %>">📍</span><% end %>
           <% if day.engine_data? %><span class="ml-1" role="img" title="<%= t(".engine_data_attached") %>" aria-label="<%= t(".engine_data_attached") %>">📈</span><% end %>
           <% if day.pilots.any? %><span class="block text-xs text-slate-500"><%= day.pilots.to_sentence %></span><% end %>
+          <% distance, xc = day.distance_nm, day.cross_country_time %>
+          <% distance = nil unless distance&.round&.positive? %>
+          <% if distance || xc %>
+            <span class="flight-day-xc block text-xs text-slate-500">
+              <% if distance %><span title="<%= t(".distance_title") %>"><%= nm.(distance) %></span><% end %>
+              <% if distance && xc %> · <% end %>
+              <% if xc %><span class="text-sky-700" title="<%= t(".cross_country_title") %>"><%= t(".cross_country", hours: hours(xc)) %></span><% end %>
+            </span>
+          <% end %>
         </span>
         <span class="text-sm tabular-nums sm:text-right"><span class="text-xs text-slate-500 sm:hidden"><%= t(".tach") %> </span><%= day.tach_time ? hours(day.tach_time) : blank %></span>
         <span class="text-sm tabular-nums sm:text-right"><span class="text-xs text-slate-500 sm:hidden"><%= t(".hobbs") %> </span><%= day.hobbs_time ? hours(day.hobbs_time) : blank %></span>
@@ -22,7 +32,7 @@
       </summary>
       <div class="overflow-x-auto bg-slate-50/60 px-2 pb-3 sm:px-4">
         <table class="table">
-          <thead><tr><th><%= t(".leg") %></th><th><%= t(".route") %></th><th class="text-right"><%= t(".tach") %></th><th class="text-right"><%= t(".hobbs") %></th><th class="text-right"><%= t(".fuel_gal") %></th><th class="text-right"><%= t(".oil_qt") %></th><th class="pl-6"><%= t(".pilot") %></th></tr></thead>
+          <thead><tr><th><%= t(".leg") %></th><th><%= t(".route") %></th><th class="text-right"><%= t(".distance") %></th><th class="text-right"><%= t(".tach") %></th><th class="text-right"><%= t(".hobbs") %></th><th class="text-right"><%= t(".fuel_gal") %></th><th class="text-right"><%= t(".oil_qt") %></th><th class="pl-6"><%= t(".pilot") %></th></tr></thead>
           <tbody>
             <% day.flights.each_with_index do |fl, i| %>
               <tr>
@@ -32,6 +42,7 @@
                   <% if fl.track_log.attached? %><span class="ml-1" role="img" title="<%= t(".gps_track_attached") %>" aria-label="<%= t(".gps_track_attached") %>">📍</span><% end %>
                   <% if fl.engine_data.attached? %><span class="ml-1" role="img" title="<%= t(".engine_data_attached") %>" aria-label="<%= t(".engine_data_attached") %>">📈</span><% end %>
                 </td>
+                <td class="text-right tabular-nums whitespace-nowrap" data-label="<%= t(".distance") %>"><% if (d = day.leg_distance(fl)) %><%= nm.(d) %><% else %><%= blank %><% end %></td>
                 <td class="text-right tabular-nums" data-label="Tach"><%= fl.tach_time ? hours(fl.tach_time) : blank %></td>
                 <td class="text-right tabular-nums" data-label="Hobbs"><%= fl.hobbs_time ? hours(fl.hobbs_time) : blank %></td>
                 <td class="text-right tabular-nums" data-label="Fuel"><%= qty.(fl.fuel_added) %></td>

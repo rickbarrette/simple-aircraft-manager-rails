@@ -32,14 +32,32 @@ class Airport < ApplicationRecord
   end
 
   # Best match for a code someone logged, whichever code system it's in.
-  def self.lookup(code)
-    c = code.to_s.strip.upcase
-    return nil if c.empty?
-    candidates = where(ident: c).or(where(gps_code: c)).or(where(local_code: c)).or(where(airtrail_code: c)).or(where(iata: c)).to_a
-    candidates.min_by do |a|
-      field = [ a.ident, a.gps_code, a.local_code, a.airtrail_code, a.iata ].index(c) || 9
-      [ a.kind == "closed" ? 1 : 0, field, KIND_RANK.fetch(a.kind, 8) ]
+  def self.lookup(code) = lookup_all([ code ]).values.first
+
+  # Several codes at once (one query): { "1B9" => airport, ... }, codes as
+  # given (upcased); codes with no match are left out.
+  def self.lookup_all(codes)
+    codes = codes.filter_map { _1.to_s.strip.upcase.presence }.uniq
+    return {} if codes.empty?
+    candidates = where(ident: codes).or(where(gps_code: codes)).or(where(local_code: codes)).or(where(airtrail_code: codes)).or(where(iata: codes)).to_a
+    codes.each_with_object({}) do |c, found|
+      best = candidates.select { [ _1.ident, _1.gps_code, _1.local_code, _1.airtrail_code, _1.iata ].include?(c) }.min_by do |a|
+        field = [ a.ident, a.gps_code, a.local_code, a.airtrail_code, a.iata ].index(c)
+        [ a.kind == "closed" ? 1 : 0, field, KIND_RANK.fetch(a.kind, 8) ]
+      end
+      found[c] = best if best
     end
+  end
+
+  EARTH_RADIUS_NM = 3440.065
+
+  # Great-circle (straight-line) distance in nautical miles, or nil when
+  # either airport has no position.
+  def distance_nm(other)
+    return nil unless other && latitude && longitude && other.latitude && other.longitude
+    lat1, lon1, lat2, lon2 = [ latitude, longitude, other.latitude, other.longitude ].map { _1.to_f * Math::PI / 180 }
+    a = Math.sin((lat2 - lat1) / 2)**2 + Math.cos(lat1) * Math.cos(lat2) * Math.sin((lon2 - lon1) / 2)**2
+    2 * EARTH_RADIUS_NM * Math.asin(Math.sqrt(a.clamp(0, 1)))
   end
 
   # The code AirTrail uses for the airport someone logged, or nil if unknown.

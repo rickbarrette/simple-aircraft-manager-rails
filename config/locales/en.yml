@@ -938,6 +938,10 @@ en:
       removed: "%{bulletin_label} removed: %{name}"
     calendar_tokens:
       calendar_link_ready_any: Calendar link ready. Any earlier link no longer works.
+    squawk_prints:
+      choose_the_squawks: Choose the squawks to print.
+      no_open_squawks: There are no open squawks to print.
+      squawks_printed: Squawks printed for a shop (%{count})
     squawks:
       squawk_reported: Squawk reported.
       squawk_updated: Squawk updated.
@@ -2459,6 +2463,11 @@ en:
       leg_2: Leg %{i}
       load_more: Load more
       loading_earlier_flights_html: Loading earlier flights… %{link}
+      distance: Distance
+      distance_nm: "%{distance} NM"
+      distance_title: Straight-line distance between the airports, added up leg by leg
+      cross_country: XC %{hours}
+      cross_country_title: 'Cross-country time (14 CFR 61.1): trips with a landing more than 50 NM straight-line from the departure airport, the way home included. Hobbs time where recorded, otherwise tach.'
     engine_data:
       engine_data: Engine data
       remove_the_engine_data_file: Remove the engine data file from this flight?
@@ -3554,6 +3563,18 @@ en:
       sign_in: Sign in
       continue_as_html: Continue as <strong>%{email_address}</strong>?
       not_you_back_to_sign: Not you? Back to sign in
+  squawk_prints:
+    new:
+      print_squawks: Print squawks
+      print_for_a_shop: Print for a shop
+      intro: A PDF of %{tail_number}'s open squawks to hand to a shop. It lists the aircraft's times and engine and propeller serial numbers, who to contact, and each squawk with room for the shop to write what they did.
+      squawks: Squawks
+      notes_label: Notes to the shop (optional)
+      notes_placeholder: When you need it back, how to reach you, what's already been tried…
+      include_photos: Include photos
+      shop_space: Leave space for the shop's notes
+      open_pdf: Open PDF
+      back: Back
   squawks:
     attachments:
       preview: Preview %{filename}
@@ -3606,6 +3627,7 @@ en:
       logbook: Logbook %{date}
       reopen: Reopen
       no_resolved_squawks: No resolved squawks.
+      print_for_shop: Print for shop
     new:
       report_squawk: Report Squawk
     resolution:
@@ -4028,6 +4050,31 @@ en:
       note: Note, %{date}
       flight: Flight
       ad: AD %{name} · %{description}
+    squawk_list_pdf:
+      title: "%{tail_number} squawks"
+      page_number: "%{tail_number} squawks  ·  page <page> of <total>"
+      serial: S/N %{serial}
+      airframe_time: 'Airframe total time: %{hours} (%{basis})'
+      engine: Engine
+      propeller: Propeller
+      total_time: 'Total time: %{hours}'
+      prepared: 'Prepared by %{name} (%{email}), %{date}'
+      notes: Notes
+      count:
+        one: 1 open squawk
+        other: "%{count} open squawks"
+      component: 'Component: %{component}'
+      reported: Reported %{date} by %{by}
+      ref: 'Reference: %{ref}'
+      deferred: 'Deferred %{date} under 91.213(d): %{action}. Determined not a hazard by %{name} (%{role}).'
+      notes_line: 'Notes: %{notes}'
+      more_attachments:
+        one: 1 more attachment not shown
+        other: "%{count} more attachments not shown"
+      work_performed: Work performed
+      done: Done
+      initials: 'Initials: ________'
+      date_blank: 'Date: ____________'
     logbook_entry_pdf:
       title: "%{tail_number} logbook entries"
       page_number: "%{tail_number}  ·  page <page> of <total>"

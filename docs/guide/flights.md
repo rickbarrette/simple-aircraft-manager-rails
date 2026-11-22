@@ -35,8 +35,21 @@ If **Enforce airworthiness** is on, neither works while the aircraft is grounded
 
 ## The Flights tab
 
-The **Flights** tab shows totals and hours by month, then the flight log grouped by day: each day shows the whole route flown (KOQU → KBID → KOQU; a "·" marks where the aircraft moved without a logged leg) and that day's tach and Hobbs time, fuel and oil. Click a day to see its legs, and a leg to open the flight. The most recent 30 days load with the page; earlier ones load as you scroll down (or with **Load more**). The flight log's **More** button has:
+The **Flights** tab shows totals and hours by month, then the flight log grouped by day: each day shows the whole route flown (KOQU → KBID → KOQU; a "·" marks where the aircraft moved without a logged leg) and that day's tach and Hobbs time, fuel and oil. Under the route, a day shows the **distance** flown (the straight-line distance between the airports, in nautical miles, added up leg by leg) and its **cross-country time** (**XC**). Click a day to see its legs, each with its distance, and a leg to open the flight. The most recent 30 days load with the page; earlier ones load as you scroll down (or with **Load more**). The flight log's **More** button has:
 
 - **Import from spreadsheet** (owners): historical flights from `.xlsx` or `.csv` (Date, From, To, Tach, Hobbs, Oil Added, Fuel Added). A preview flags problems such as a tach going backwards and skips rows already imported. It only adds history: component hours don't change unless you choose to advance the meters.
 - **Export for AirTrail**: a file to import into AirTrail. For automatic syncing, see [Your profile](profile.md).
 - **Standardize airport codes**: fix codes that don't match a known airport (often a typo), or add a private strip.
+
+### Distance and cross-country time
+
+Distances come from the airport database, so they appear when the airports are known (FAA codes like 1B9 and ICAO codes like K1B9 are the same airport). Unknown codes show no distance.
+
+**XC** is cross-country time as 14 CFR 61.1 defines it for most certificates and ratings: a flight with a landing more than **50 NM** straight-line from the original point of departure. It's worked out by trip:
+
+- A trip is a run of legs that ends when the aircraft lands back where it started (KOQU → KDXR → KOQU), or where the next leg doesn't start where the last one ended.
+- If any landing on the trip is more than 50 NM from where it started, every leg of the trip counts, the way home included.
+- Shorter trips (KOQU → KBID → KOQU, 27 NM out), pattern work and legs missing an airport don't count.
+- The time is Hobbs where it was recorded, otherwise tach.
+
+It's the aircraft's flying, not a pilot logbook: whether the time counts for a pilot also depends on their certificate and on navigating by pilotage, dead reckoning or navigation aids, which the app can't know.

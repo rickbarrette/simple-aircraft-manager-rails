@@ -2,6 +2,18 @@
 
 Each release has a **version** (year.month.release, e.g. 2026.11.0) and a **build** (the exact source commit, shown on Admin → About). The newest release is first.
 
+## 2026.11.8
+
+### Changes
+
+- **Print squawks for a shop.** **Print for shop** on the Squawks tab makes a PDF work list: the aircraft's times and its engine and propeller serial numbers, who to contact and a note to the shop, then each open squawk you pick, with its photos and lines for the shop to write what they did.
+- **Distance and cross-country time on the flight log.** Each day shows the distance flown between its airports (straight-line, in nautical miles) and its cross-country time under 14 CFR 61.1: trips with a landing more than 50 NM from where they departed, the way home included. Each leg shows its distance too.
+- **Avionics logbook.** Radio, transponder and autopilot work can be filed under an **Avionics** logbook, alongside Aircraft, Engine, Propeller and Other, wherever a logbook is chosen or filtered. Logbook transcription and the REST API know it too.
+
+### Fixes
+
+- The built-in template for swapping a tray-mounted nav/com cited a Part 43 Appendix A paragraph that doesn't exist; it now cites (c)(31) and names its conditions. The navigation database update template is now an Other entry citing 43.3(k) (such an update isn't maintenance). Copies of these templates that an admin hasn't edited are corrected by the update.
+
 ## 2026.11.7
 
 ### Changes

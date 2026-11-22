@@ -44,6 +44,7 @@ Rails.application.routes.draw do
     resources :components do
       member { post :reset_service }
     end
+    resource :squawk_print, path: "squawks/print", only: %i[new show]
     resources :squawks, except: :show do
       member do
         get :resolution

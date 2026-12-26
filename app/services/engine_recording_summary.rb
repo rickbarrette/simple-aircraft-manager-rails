@@ -18,6 +18,8 @@ class EngineRecordingSummary
   MIN_CRUISE_STEPS = 36   # 3 minutes
   CRUISE_KEYS = %i[rpm map fuel_flow oil_p oil_t volts gps_alt].freeze
 
+  GAUGE_SECONDS = 120     # of engine running, at each end: the gauges wake up slowly and slosh
+
   def initialize(recording)
     @r = recording
   end
@@ -34,7 +36,20 @@ class EngineRecordingSummary
     { kind: flew? ? "flight" : "ground_run", tail_number: @r.metadata[:aircraft_id].presence, unit_id: @r.metadata[:unit_id].presence,
       flight_number: @r.metadata[:flight_number].presence&.to_i, recorded_at: @r.started_at, utc_offset: @r.utc_offset,
       tach_start: tach.first, tach_end: (tach.last if tach.any? && tach.last >= tach.first), engine_hours: @r[:engine_hours].to_a.compact.select(&:positive?).last, run_seconds: @r.run_time.round,
-      fuel_burned: @r.fuel_burned&.round(2), path: path, cruise: cruise }
+      fuel_burned: @r.fuel_burned&.round(2), fuel_levels: fuel_levels, path: path, cruise: cruise }
+  end
+
+  # Gallons in the tanks by the monitor's gauges, just after start and just
+  # before shutdown; empty when it has no gauges.
+  def fuel_levels
+    tanks = [ @r[:fuel_l], @r[:fuel_r] ].compact
+    running = @r.running
+    return {} if tanks.empty? || running.empty?
+    total = ->(indexes) { median(indexes.filter_map { |i| (v = tanks.map { _1[i] }).all? && v.sum }) }
+    start, stop = total.(running.take_while { @r.times[_1] - @r.times[running.first] <= GAUGE_SECONDS }),
+                  total.(running.reverse.take_while { @r.times[running.last] - @r.times[_1] <= GAUGE_SECONDS })
+    return {} unless start && stop && [ start, stop ].max.positive?
+    { "start" => start.round(1), "end" => stop.round(1) }
   end
 
   # [[lat, lon], …] thinned for drawing many flights on one map.

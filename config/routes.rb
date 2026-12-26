@@ -80,6 +80,9 @@ Rails.application.routes.draw do
       post :confirm
     end
     resources :consumable_records, path: "consumables", except: :show
+    resource :fuel_comparison, only: %i[show update] do
+      post :check, on: :member
+    end
     resources :oil_analyses, path: "oil_analysis" do
       collection { post :import }
     end

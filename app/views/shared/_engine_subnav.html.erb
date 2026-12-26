@@ -1,0 +1,7 @@
+<%# Engine tab: trends and recordings are two pages under one tab. %>
+<nav class="mb-4 inline-flex rounded-md bg-surface p-1 text-sm shadow-sm ring-1 ring-slate-200" aria-label="<%= t(".engine") %>">
+  <% [ [ t(".trends"), aircraft_engine_trends_path(aircraft), "engine_trends" ], [ t(".recordings"), aircraft_engine_recordings_path(aircraft), "engine_recordings" ] ].each do |label, path, name| %>
+    <%= link_to label, path, class: [ "rounded px-3 py-1.5", (controller_name == name ? "bg-slate-100 font-semibold text-sky-700" : "text-slate-600 hover:text-slate-900") ],
+          aria: { current: (controller_name == name ? "page" : nil) } %>
+  <% end %>
+</nav>

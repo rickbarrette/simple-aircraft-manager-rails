@@ -1,0 +1,124 @@
+<% content_for :title, t(".title", tail_number: @aircraft.tail_number) %>
+<%= render "shared/aircraft_header", aircraft: @aircraft %>
+<%= render "shared/oil_subnav", aircraft: @aircraft %>
+<% current = @comparison.current %>
+<div class="space-y-6">
+  <section class="card">
+    <div class="card-header"><div><h2 class="card-title"><%= t(".heading") %></h2><p class="hint"><%= t(".hint") %></p></div></div>
+    <div class="card-body space-y-3">
+      <% if @comparison.unread.positive? %>
+        <p class="rounded-md bg-slate-50 px-4 py-3 text-sm text-slate-600 ring-1 ring-slate-200"><%= t(".reading", count: @comparison.unread) %> <%= link_to t(".refresh"), aircraft_fuel_comparison_path(@aircraft), class: "link" %></p>
+      <% end %>
+      <% if current %>
+        <p><span class="text-2xl font-semibold"><%= fuel_error(current.error) %></span>
+          <span class="text-sm text-slate-500"><%= t(".give_or_take", margin: (current.margin * 100).round(1)) if current.fills > 1 %></span></p>
+        <p class="text-sm"><%= t(".since", date: fmt_date(current.from), fills: t("counts.fill", count: current.fills), hours: hours(current.hours)) %></p>
+        <p class="text-sm font-medium"><%= current.enough? ? t(current.off? ? ".worth_changing" : ".leave_it") : t(".not_enough", fills: FuelComparison::MIN_FILLS, gallons: FuelComparison::MIN_GALLONS) %></p>
+      <% else %>
+        <%= empty_state t(@aircraft.fuel_k_factor_on ? ".none_since" : ".none") %>
+      <% end %>
+      <% if @comparison.stretches.any? %>
+        <div class="overflow-x-auto"><table class="table">
+          <thead><tr><th><%= t(".dates") %></th><th class="text-right"><%= t(".fills") %></th><th class="text-right"><%= t(".used") %></th><th class="text-right"><%= t(".burned") %></th><th class="text-right"><%= t(".per_hour") %></th><th><%= t(".monitor") %></th></tr></thead>
+          <tbody>
+            <% @comparison.stretches.reverse_each do |s| %>
+              <tr><td data-label=""><%= fuel_dates(s) %></td>
+                <td class="text-right tabular-nums" data-label="<%= t(".fills") %>"><%= s.fills %></td>
+                <td class="text-right tabular-nums" data-label="<%= t(".used") %>"><%= hours(s.used) %></td>
+                <td class="text-right tabular-nums" data-label="<%= t(".burned") %>"><%= hours(s.burned) %></td>
+                <td class="text-right tabular-nums" data-label="<%= t(".per_hour") %>"><%= (s.used / s.hours).round(2) %> / <%= (s.burned / s.hours).round(2) %></td>
+                <td data-label="<%= t(".monitor") %>"><%= fuel_error(s.error) %></td></tr>
+            <% end %>
+          </tbody>
+        </table></div>
+        <p class="hint"><%= t(@comparison.gauges? ? ".how_gauges" : ".how_plain") %> <%= t(".stretches") if @comparison.stretches.many? %> <%= t(".left_out", count: @comparison.left_out) if @comparison.left_out.positive? %></p>
+      <% end %>
+    </div>
+  </section>
+
+  <% if @comparison.checks.any? || @comparison.ignored.any? %>
+    <section class="card" id="records-to-check">
+      <div class="card-header"><div><h2 class="card-title"><%= t(".to_check") %></h2><p class="hint"><%= t(".to_check_hint") %></p></div></div>
+      <ul class="divide-y divide-slate-200">
+        <% @comparison.checks.reverse_each do |c| %>
+          <li class="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-sm fuel-check">
+            <div class="min-w-0"><p class="font-medium"><%= t(".kinds.#{c.kind}", gallons: c.gallons.round, logged: c.logged) %></p>
+              <p class="text-slate-500"><%= t(".where", date: fmt_date(c.date), tach: c.tach, from: c.from, to: c.to) %></p></div>
+            <div class="flex flex-wrap gap-2">
+              <% if c.record && can?(:manage_consumables) %>
+                <%= link_to t(".edit_record"), edit_aircraft_consumable_record_path(@aircraft, c.record), class: "btn-secondary btn-sm" %>
+              <% elsif c.record.nil? && can?(:record_consumables) %>
+                <%= link_to t(".add_fill"), new_aircraft_consumable_record_path(@aircraft, type: "fuel", date: c.date.iso8601, quantity: c.gallons, tach: c.tach.round(1)), class: "btn-secondary btn-sm" %>
+              <% end %>
+              <% if can?(:manage_consumables) %><%= button_to t(".#{c.record ? "its_right" : "no_fill"}"), check_aircraft_fuel_comparison_path(@aircraft), params: { key: c.key, right: 1 }, class: "btn-secondary btn-sm" %><% end %>
+            </div>
+          </li>
+        <% end %>
+      </ul>
+      <% if @comparison.ignored.any? %>
+        <details class="px-4 py-3 text-sm"><summary class="cursor-pointer text-slate-600"><%= t(".marked_right", count: @comparison.ignored.size) %></summary>
+          <ul class="mt-2 space-y-2">
+            <% @comparison.ignored.each do |c| %>
+              <li class="flex flex-wrap items-center gap-3"><span><%= fmt_date(c.date) %> · <%= t(".kinds.#{c.kind}", gallons: c.gallons.round, logged: c.logged) %></span>
+                <% if can?(:manage_consumables) %><%= button_to t(".check_again"), check_aircraft_fuel_comparison_path(@aircraft), params: { key: c.key, right: 0 }, class: "btn-secondary btn-sm" %><% end %></li>
+            <% end %>
+          </ul></details>
+      <% end %>
+    </section>
+  <% end %>
+
+  <section class="card" id="k-factor">
+    <div class="card-header"><div><h2 class="card-title"><%= t(".k_factor") %></h2><p class="hint"><%= t(".k_factor_hint") %></p></div></div>
+    <div class="card-body space-y-5">
+      <% burned, used = current&.burned&.round(1), current&.used&.round(1) %>
+      <% result = FuelComparison.new_k_factor(@aircraft.fuel_k_factor, burned: burned, used: used) %>
+      <div data-controller="k-factor" class="space-y-3">
+        <div class="grid gap-4 sm:grid-cols-3">
+          <label class="block"><span class="label"><%= t(".current") %></span><input type="number" step="any" min="0" class="input" value="<%= k_factor(@aircraft.fuel_k_factor) %>" data-k-factor-target="current" data-action="k-factor#update"></label>
+          <label class="block"><span class="label"><%= t(".monitor_gallons") %></span><input type="number" step="any" min="0" class="input" value="<%= burned %>" data-k-factor-target="burned" data-action="k-factor#update"></label>
+          <label class="block"><span class="label"><%= t(".pump_gallons") %></span><input type="number" step="any" min="0" class="input" value="<%= used %>" data-k-factor-target="used" data-action="k-factor#update"></label>
+        </div>
+        <p class="text-sm"><%= t(".new") %> <output class="ml-1 text-2xl font-semibold tabular-nums" data-k-factor-target="result"><%= result ? k_factor(result.round(@aircraft.fuel_k_factor >= 1000 ? 0 : 2)) : "—" %></output>
+          <span class="text-slate-500" data-k-factor-target="change"></span></p>
+        <p class="hint"><%= t(".formula") %></p>
+        <ul class="list-disc space-y-1 pl-5 text-sm text-slate-600">
+          <li><%= t(".tips.direction") %></li>
+          <li><%= t(".tips.when") %></li>
+          <li><%= t(".tips.after") %></li>
+        </ul>
+      </div>
+      <% if can?(:manage_components) %>
+        <%= form_with model: @aircraft, url: aircraft_fuel_comparison_path(@aircraft), method: :patch, class: "border-t border-slate-200 pt-4" do |f| %>
+          <p class="text-sm font-semibold"><%= t(".in_the_monitor") %></p><p class="hint mb-3"><%= t(".in_the_monitor_hint") %></p>
+          <div class="flex flex-wrap items-end gap-3">
+            <div><%= f.label :fuel_k_factor, t(".k_factor_set"), class: "label" %><%= f.number_field :fuel_k_factor, step: :any, min: 0, value: k_factor(@aircraft.fuel_k_factor), class: "input" %></div>
+            <div><%= f.label :fuel_k_factor_on, t(".changed_on"), class: "label" %><%= f.date_field :fuel_k_factor_on, class: "input" %></div>
+            <%= f.submit t(".save"), class: "btn-secondary" %>
+          </div>
+        <% end %>
+      <% elsif @aircraft.fuel_k_factor_on %>
+        <p class="text-sm"><%= t(".changed_on") %>: <%= fmt_date(@aircraft.fuel_k_factor_on) %></p>
+      <% end %>
+    </div>
+  </section>
+
+  <% if @comparison.all_intervals.any? %>
+    <section class="card"><details>
+      <summary class="cursor-pointer px-4 py-3 font-semibold"><%= t(".fill_by_fill") %></summary>
+      <div class="overflow-x-auto"><table class="table">
+        <thead><tr><th><%= t(".date") %></th><th class="text-right"><%= t(".tach") %></th><th class="text-right"><%= t(".added") %></th><th class="text-right"><%= t(".used") %></th><th class="text-right"><%= t(".burned") %></th><th class="text-right"><%= t(".difference") %></th></tr></thead>
+        <tbody>
+          <% counted = @comparison.intervals.to_set(&:object_id) %>
+          <% @comparison.all_intervals.reverse_each do |i| %>
+            <tr><td data-label=""><%= fmt_date(i.date) %><% unless counted.include?(i.object_id) %> <span class="badge-gray"><%= t(".not_counted") %></span><% end %></td>
+              <td class="text-right tabular-nums" data-label="<%= t(".tach") %>"><%= hours(i.tach) %></td>
+              <td class="text-right tabular-nums" data-label="<%= t(".added") %>"><%= i.added.round(1) %></td>
+              <td class="text-right tabular-nums" data-label="<%= t(".used") %>"><%= i.used.round(1) %></td>
+              <td class="text-right tabular-nums" data-label="<%= t(".burned") %>"><%= i.burned.round(1) %></td>
+              <td class="text-right tabular-nums" data-label="<%= t(".difference") %>"><%= format("%+.1f", i.burned - i.used) %></td></tr>
+          <% end %>
+        </tbody>
+      </table></div>
+    </details></section>
+  <% end %>
+</div>

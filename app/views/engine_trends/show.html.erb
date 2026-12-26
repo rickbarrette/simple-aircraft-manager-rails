@@ -1,9 +1,9 @@
 <% content_for :title, t(".title", tail_number: @aircraft.tail_number) %>
 <%= render "shared/aircraft_header", aircraft: @aircraft %>
+<%= render "shared/engine_subnav", aircraft: @aircraft %>
 <div class="space-y-6">
   <section class="card">
-    <div class="card-header"><div><h2 class="card-title"><%= t(".engine_trends") %></h2><p class="hint"><%= t(".hint", recent: EngineTrends::RECENT, base: EngineTrends::BASE) %></p></div>
-      <%= link_to t(".recordings"), aircraft_engine_recordings_path(@aircraft), class: "btn-secondary btn-sm" %></div>
+    <div class="card-header"><div><h2 class="card-title"><%= t(".engine_trends") %></h2><p class="hint"><%= t(".hint", recent: EngineTrends::RECENT, base: EngineTrends::BASE) %></p></div></div>
     <div class="card-body space-y-3">
       <% if !@trends.enough? %>
         <p class="text-sm text-slate-600"><%= t(".not_enough", have: @trends.current.size, needed: @trends.needed) %></p>

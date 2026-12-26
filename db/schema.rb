@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_26_020000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_26_030000) do
   create_table "access_invitation_redemptions", force: :cascade do |t|
     t.integer "access_invitation_id", null: false
     t.integer "user_id", null: false
@@ -193,6 +193,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_020000) do
     t.date "engine_baseline_on"
     t.string "engine_baseline_note"
     t.json "engine_trend_keys", default: [], null: false
+    t.decimal "fuel_k_factor", precision: 12, scale: 4
+    t.date "fuel_k_factor_on"
+    t.json "fuel_checks_ignored", default: [], null: false
   end
 
   create_table "aircraft_airworthiness_directives", id: false, force: :cascade do |t|
@@ -557,6 +560,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_020000) do
     t.datetime "confirmed_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.json "fuel_levels"
     t.index ["aircraft_id", "digest"], name: "index_engine_recordings_on_aircraft_id_and_digest", unique: true
     t.index ["aircraft_id"], name: "index_engine_recordings_on_aircraft_id"
     t.index ["engine_import_id"], name: "index_engine_recordings_on_engine_import_id"

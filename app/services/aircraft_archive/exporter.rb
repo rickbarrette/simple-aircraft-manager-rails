@@ -130,6 +130,7 @@ module AircraftArchive
         tach_time_offset: dec(a.tach_time_offset), hobbs_time: dec(a.hobbs_time), hobbs_time_offset: dec(a.hobbs_time_offset),
         picture: file(a.picture, "aircraft_pictures"), icao_type: a.icao_type,
         engine_baseline_on: a.engine_baseline_on&.iso8601, engine_baseline_note: a.engine_baseline_note,
+        fuel_k_factor: dec(a.fuel_k_factor), fuel_k_factor_on: a.fuel_k_factor_on&.iso8601, fuel_checks_ignored: a.fuel_checks_ignored,
         # Here because the original app refuses top-level keys it doesn't know.
         engine_recordings: a.engine_recordings.includes(:flight_logs, data_attachment: :blob).map { recording_hash(_1) } }
     end

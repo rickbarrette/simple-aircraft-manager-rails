@@ -1,6 +1,9 @@
 <% content_for :title, t(".oil_fuel", tail_number: @aircraft.tail_number) %>
 <%= render "shared/aircraft_header", aircraft: @aircraft %>
 <%= render "shared/oil_subnav", aircraft: @aircraft %>
+<% if @fuel_checks.positive? %>
+  <p class="mb-4 rounded-md bg-amber-50 px-4 py-3 text-sm text-amber-800 ring-1 ring-amber-200"><%= t(".fuel_checks_html", count: @fuel_checks, link: link_to(t(".see_them"), aircraft_fuel_comparison_path(@aircraft, anchor: "records-to-check"), class: "link")) %></p>
+<% end %>
 <div class="grid gap-5 lg:grid-cols-2">
   <% [@oil, @fuel].each do |stats| %>
     <section class="card">

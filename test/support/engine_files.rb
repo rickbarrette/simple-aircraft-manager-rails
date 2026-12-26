@@ -4,17 +4,18 @@ module EngineFiles
 
   # A run from tach `from` to `to`, a sample every 5 seconds. `legs`: tach
   # readings where it taxis for a while. The position goes from 41.5, -71.5
-  # north-west by a minute of arc a minute.
+  # north-west by a minute of arc a minute. `tanks`: gallons on the gauges at
+  # the start and the end.
   def engine_file(from:, to:, at: "2026/03/01 09:00:00", tail: "N12345", unit: "10000000", number: 1, rpm: 2500, speed: 95,
-                  legs: [], cht: [ 300, 300 ], engine: 50, volts: 14.0, gps: nil)
+                  legs: [], cht: [ 300, 300 ], engine: 50, volts: 14.0, gps: nil, flow: 6.0, tanks: nil)
     start = Time.strptime("#{at} UTC", "%Y/%m/%d %H:%M:%S %Z").utc
     samples = [ ((to - from) * 720).round, 4 ].max
     rows = (0..samples).map do |i|
       tach = from + (to - from) * i / samples
       taxi = legs.any? { (tach - _1).abs < 0.03 }
       gps_text = gps ? gps.call(i) : [ format("N 41 %.2f", (30 + i / 12.0) % 60), format("W 071 %.2f", (30 + i / 12.0) % 60) ]
-      [ (start + i * 5).strftime("%H:%M:%S"), taxi ? 900 : rpm, volts, 6.0, cht[0], cht[1], 1400, 1380, 45, 180, format("%.2f", speed > 45 ? tach - from : 0),
-        format("%.2f", tach), format("%.2f", engine + tach - from), 3000, taxi ? 0 : speed, *gps_text ].join(",")
+      [ (start + i * 5).strftime("%H:%M:%S"), taxi ? 900 : rpm, volts, flow, cht[0], cht[1], 1400, 1380, 45, 180, format("%.2f", speed > 45 ? tach - from : 0),
+        format("%.2f", tach), format("%.2f", engine + tach - from), 3000, taxi ? 0 : speed, *gps_text, *(tanks && [ (tanks[0] + (tanks[1] - tanks[0]) * i / samples.to_f) / 2 ] * 2) ].join(",")
     end
     <<~CSV
       Electronics International Inc
@@ -26,7 +27,7 @@ module EngineFiles
       Flight Number: #{number}
       Tach Time....: #{from} hrs
 
-      #{HEADER}
+      #{HEADER}#{",FUEL L;GAL,FUEL R;GAL" if tanks}
       #{rows.join("\n")}
     CSV
   end

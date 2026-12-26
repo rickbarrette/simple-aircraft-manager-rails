@@ -31,13 +31,13 @@ You then review the matches; nothing is saved until you do:
 - **From another aircraft** lists recordings with another tail number (monitors can come with a sample from the factory). They're left out unless you tick them, and aren't offered again.
 - **No flight logged** ones are kept, and are matched by themselves if you log the flight. No flight is ever created from a recording, so your hours don't change.
 
-A recording made over several legs without a shutdown belongs to each of them, and each flight shows its own part. **More**, **Engine recordings** lists them all, ground runs too; open one to choose its flights by hand.
+A recording made over several legs without a shutdown belongs to each of them, and each flight shows its own part. **Engine**, **Recordings** lists them all, ground runs too; open one to choose its flights by hand.
 
 A file you attach to a single flight counts as a recording as well.
 
 ## Flight maps
 
-A flight with a track log or a recording with GPS shows its **map**, colored by altitude, ground speed or the hottest cylinder. **More**, **Flight map** shows all of the aircraft's flights: recorded tracks, and straight dashed lines between the airports of flights without one. Click a line to open the flight. The button under **+** and **−** zooms back out to show everything (or everything in the year you picked).
+A flight with a track log or a recording with GPS shows its **map**, colored by altitude, ground speed or the hottest cylinder. The **Flight map** tab shows all of the aircraft's flights: recorded tracks, and straight dashed lines between the airports of flights without one. Click a line to open the flight. The button under **+** and **−** zooms back out to show everything (or everything in the year you picked).
 
 Some monitors refresh the GPS position only every few minutes. The map then shows each position as a dot and draws straight lines between them, so turns and patterns are missing. Attach a track log from a tablet or an ADS-B site for the real path; it's used first.
 
@@ -45,7 +45,7 @@ The background is the FAA's VFR sectional chart over OpenStreetMap, loaded by yo
 
 ## Engine trends
 
-**More**, **Engine trends** follows the readings in steady cruise from flight to flight: CHT and EGT of each cylinder compared with the others (so weather and power matter less), oil pressure and temperature, volts and fuel flow.
+The **Engine** tab follows the readings in steady cruise from flight to flight: CHT and EGT of each cylinder compared with the others (so weather and power matter less), oil pressure and temperature, volts and fuel flow.
 
 With at least 20 flights with steady cruise, the last 5 are compared with up to 30 before them. When a reading has clearly moved on most of those flights, it's shown there and on the Flights tab, and people who get the aircraft's reminders get a notification (once, until it's back to normal).
 

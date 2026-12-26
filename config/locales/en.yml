@@ -753,6 +753,9 @@ en:
     engine_trends:
       baseline_saved: Baseline saved.
       baseline_event: Engine trend baseline changed
+    fuel_comparisons:
+      k_factor_saved: K-factor saved.
+      k_factor_event: Fuel flow K-factor changed
     admin_integrations:
       saved: Integration saved.
       revoked: "%{name} revoked: its token no longer works and its webhook is stopped."
@@ -2288,6 +2291,10 @@ en:
       fuel_burn: Fuel Burn
       add_oil: "+ Add Oil"
       add_fuel: "+ Add Fuel"
+      see_them: See them
+      fuel_checks_html:
+        one: "A fuel record doesn't agree with the engine monitor's gauges. %{link}"
+        other: "%{count} fuel records don't agree with the engine monitor's gauges. %{link}"
     records:
       date: Date
       type: Type
@@ -2525,7 +2532,6 @@ en:
       title: "%{tail_number} Engine Recordings"
       engine_recordings: Engine recordings
       hint: Every time the engine ran, with the monitor's clock corrected.
-      trends: Trends
       upload: Upload
       show: Show
       filters:
@@ -2551,12 +2557,79 @@ en:
       matched_by_tach: Matched by tach.
       chosen_by_hand: Chosen by hand.
       save_flights: Save flights
+  fuel_comparisons:
+    exact: The monitor reads right
+    reads_high: "The monitor reads %{percent}% high"
+    reads_low: "The monitor reads %{percent}% low"
+    show:
+      title: "%{tail_number} Fuel vs. Monitor"
+      heading: Fuel records and the engine monitor
+      hint: "What went in the tanks, compared with what the monitor's fuel flow says was burned."
+      reading:
+        one: "Reading the fuel gauges of %{count} recording. Until then the numbers are less exact."
+        other: "Reading the fuel gauges of %{count} recordings. Until then the numbers are less exact."
+      refresh: Refresh in a minute.
+      give_or_take: "± %{margin}%"
+      since: "Since %{date}: %{fills} over %{hours} tach hours."
+      worth_changing: "That's more than the fills vary by themselves: a new K-factor would bring the monitor closer."
+      leave_it: "That's within what the fills vary by themselves. No need to change the K-factor."
+      not_enough: "Too little to go by yet: wait for %{fills} fills and %{gallons} gallons."
+      none: Nothing to compare yet. It takes at least two fuel records, with engine recordings of all the flying in between.
+      none_since: Nothing to compare yet since the K-factor was changed.
+      dates: Dates
+      fills: Fills
+      used: Used (gal)
+      burned: Monitor (gal)
+      per_hour: Gal/tach hr, used / monitor
+      monitor: The monitor
+      how_gauges: "Used is the fuel added, corrected by the tank gauges when the tanks weren't as full as at the fill before. Fills next to a record to check are left out."
+      how_plain: "This monitor doesn't record tank gauges, so the tanks are taken to be equally full after every fill."
+      stretches: "Where the monitor's error clearly changed, or the K-factor did, the numbers start over."
+      left_out:
+        one: "%{count} fill far out of line with the others isn't counted."
+        other: "%{count} fills far out of line with the others aren't counted."
+      to_check: Fuel records to check
+      to_check_hint: "The monitor's tank gauges show these. Check them against your receipts."
+      kinds:
+        missing: "About %{gallons} gal went in, and no fuel was logged"
+        low: "About %{gallons} gal went in, but %{logged} was logged"
+        high: "Only about %{gallons} gal went in, but %{logged} was logged"
+      where: "%{date} · tach %{tach} · gauges %{from} → %{to} gal"
+      edit_record: Edit record
+      add_fill: Add this fill
+      its_right: The record is right
+      no_fill: No fuel was added
+      marked_right:
+        one: "%{count} you marked as right"
+        other: "%{count} you marked as right"
+      check_again: Check again
+      k_factor: K-factor calculator
+      k_factor_hint: "The K-factor is how many pulses per gallon the monitor expects from its flow sensor. The gallons are filled in from the comparison above; type your own to work it out from one fill."
+      current: K-factor in the monitor now
+      monitor_gallons: Gallons used, by the monitor
+      pump_gallons: Gallons used, by the pump
+      new: "New K-factor:"
+      formula: "Monitor's gallons × current K-factor ÷ pump's gallons, the formula in Electronics International's CGR-30P manual (section 6.1)."
+      tips:
+        direction: "A higher K-factor makes the monitor read less fuel, a lower one more."
+        when: "Read the current K-factor on the monitor's Fuel K-Factor screen, which opens only with the engine off. For other monitors, follow their manual."
+        after: "Keep planning fuel by what you see in the tanks, and check the next few fills after a change."
+      in_the_monitor: After changing it in the monitor
+      in_the_monitor_hint: "Note the new K-factor and the date here, and the comparison starts over from then. If it was changed in the past, that date works too."
+      k_factor_set: K-factor
+      changed_on: Changed on
+      save: Save
+      fill_by_fill: Fill by fill
+      date: Date
+      tach: Tach
+      added: Added (gal)
+      difference: Difference
+      not_counted: not counted
   engine_trends:
     show:
       title: "%{tail_number} Engine Trends"
       engine_trends: Engine trends
       hint: "The last %{recent} flights with steady cruise, compared with the %{base} before them."
-      recordings: Recordings
       not_enough: "%{have} of the %{needed} flights with steady cruise needed since the baseline started."
       steady: Steady
       nothing_changed: Recent flights read like the ones before them.
@@ -2669,8 +2742,6 @@ en:
       oil_temp: Oil temp
     index:
       flight_map: Flight map
-      engine_trends: Engine trends
-      engine_recordings: Engine recordings
       upload_engine_recordings: Upload engine recordings
       see_trends: See the trends
       engine_trends_changed_html:
@@ -3593,6 +3664,11 @@ en:
       oil_and_fuel: Oil and fuel
       oil_analysis: Oil analysis
       consumption: Consumption
+      fuel_check: Fuel vs. monitor
+    engine_subnav:
+      engine: Engine monitor
+      trends: Trends
+      recordings: Recordings
     show:
       photo_of: Photo of %{tail_number}
       tach_hobbs_html: Tach %{tach_time} · Hobbs %{hobbs_time}
@@ -4030,6 +4106,8 @@ en:
       components: Components
       squawks: Squawks
       flights: Flights
+      flight_map: Flight map
+      engine: Engine
       oil_fuel: Oil & Fuel
       logbook: Logbook
       inspections: Inspections
@@ -4608,6 +4686,9 @@ en:
       lower: 'This lowers the reading: use it only to correct a mistake.'
       no_change: 'These are the current readings: nothing to update.'
   counts:
+    fill:
+      one: "%{count} fill"
+      other: "%{count} fills"
     recording:
       one: "%{count} recording"
       other: "%{count} recordings"

@@ -2,6 +2,14 @@
 
 Each release has a **version** (year.month.release, e.g. 2026.11.0) and a **build** (the exact source commit, shown on Admin → About). The newest release is first.
 
+## 2026.12.3
+
+### Changes
+
+- **Fuel records against the engine monitor.** Oil & Fuel → **Fuel vs. monitor** compares the fuel you logged with the fuel the monitor says was burned, and tells you how far off the monitor reads. Its tank gauges also show fills that weren't logged or were logged with the wrong amount.
+- **K-factor calculator.** Works out a better fuel flow K-factor for the monitor from your fills, or from the numbers of one fill.
+- **Flight map** and **Engine** have their own tabs on the aircraft's pages. Trends and recordings are both under Engine.
+
 ## 2026.12.2
 
 ### Fixes

@@ -44,6 +44,7 @@ class Aircraft < ApplicationRecord
   validates :time_basis, inclusion: { in: TIME_BASES.keys }
   validates :status, inclusion: { in: STATUSES.keys }
   validates :icao_type, format: { with: /\A[A-Z0-9]{1,4}\z/, message: :icao_type }, allow_blank: true
+  validates :fuel_k_factor, numericality: { greater_than: 0, less_than: 10_000_000 }, allow_nil: true
   normalizes :icao_type, with: ->(t) { t.strip.upcase.presence }
   validate :picture_is_image
 

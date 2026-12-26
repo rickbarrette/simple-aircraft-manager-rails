@@ -14,14 +14,17 @@ module AircraftHelper
         pictures: (%i[thumb card].map { url_for(a.picture_for(_1)) }.uniq if a.picture_shown?) }.compact
     end
   end
-  # Tabs on the aircraft pages: [label, path, controller names that highlight it, owner_only]
+  # Tabs on the aircraft pages: [label, path, controller names that highlight it].
+  # The map and the engine monitor have one once there's something on them.
   def aircraft_tabs(aircraft)
     [
       [ I18n.t("helpers.aircraft.overview"), aircraft_path(aircraft), %w[aircraft] ],
       [ I18n.t("helpers.aircraft.components"), aircraft_components_path(aircraft), %w[components] ],
       [ I18n.t("helpers.aircraft.squawks"), aircraft_squawks_path(aircraft), %w[squawks] ],
-      [ I18n.t("helpers.aircraft.flights"), aircraft_flight_logs_path(aircraft), %w[flight_logs flight_imports air_trail_exports airport_codes engine_imports engine_recordings engine_trends flight_maps] ],
-      [ I18n.t("helpers.aircraft.oil_fuel"), aircraft_consumable_records_path(aircraft), %w[consumable_records oil_analyses] ],
+      [ I18n.t("helpers.aircraft.flights"), aircraft_flight_logs_path(aircraft), %w[flight_logs flight_imports air_trail_exports airport_codes engine_imports] ],
+      ([ I18n.t("helpers.aircraft.flight_map"), aircraft_flight_map_path(aircraft), %w[flight_maps] ] if controller_name == "flight_maps" || aircraft.flight_logs.exists?),
+      ([ I18n.t("helpers.aircraft.engine"), aircraft_engine_trends_path(aircraft), %w[engine_trends engine_recordings] ] if controller_name.in?(%w[engine_trends engine_recordings]) || aircraft.engine_recordings.exists?),
+      [ I18n.t("helpers.aircraft.oil_fuel"), aircraft_consumable_records_path(aircraft), %w[consumable_records fuel_comparisons oil_analyses] ],
       [ I18n.t("helpers.aircraft.logbook"), aircraft_logbook_entries_path(aircraft), %w[logbook_entries] ],
       [ I18n.t("helpers.aircraft.inspections"), aircraft_inspections_path(aircraft), %w[inspections inspection_types inspection_records] ],
       [ I18n.t("helpers.aircraft.ads"), aircraft_airworthiness_directives_path(aircraft), %w[airworthiness_directives ad_compliances ad_imports] ],
@@ -30,7 +33,7 @@ module AircraftHelper
       [ I18n.t("helpers.aircraft.w_b"), aircraft_weight_balance_records_path(aircraft), %w[weight_balance_records loading_setups] ],
       [ I18n.t("helpers.aircraft.notes"), aircraft_notes_path(aircraft), %w[notes] ],
       [ I18n.t("helpers.aircraft.activity"), aircraft_events_path(aircraft), %w[events record_versions] ]
-    ]
+    ].compact
   end
 
   # Getting a new aircraft set up (Overview): [key, done?, path] for each step.

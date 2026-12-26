@@ -17,12 +17,13 @@ class ConsumableRecordsController < ApplicationController
 
     @oil = ConsumptionStats.new(@aircraft, "oil")
     @fuel = ConsumptionStats.new(@aircraft, "fuel")
+    @fuel_checks = FuelComparison.for?(@aircraft) ? FuelComparison.new(@aircraft).checks.size : 0
   end
 
   def new
     type = params[:type].in?(ConsumableRecord::TYPES.keys) ? params[:type] : "oil"
-    @record = @aircraft.consumable_records.new(record_type: type, date: Date.current,
-                                               flight_hours: @aircraft.tach_time)
+    @record = @aircraft.consumable_records.new(record_type: type, date: params[:date].presence || Date.current,
+                                               quantity_added: params[:quantity].presence, flight_hours: params[:tach].presence || @aircraft.tach_time)
   end
 
   def create

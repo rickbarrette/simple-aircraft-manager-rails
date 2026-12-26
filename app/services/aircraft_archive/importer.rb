@@ -177,6 +177,8 @@ module AircraftArchive
         cg_envelope: a["cg_envelope"].is_a?(Array) ? a["cg_envelope"] : nil, ad_watch_terms: a["ad_watch_terms"].to_s.first(500).presence,
         tach_time: num(a["tach_time"] || a["flight_time"]) || 0, tach_time_offset: num(a["tach_time_offset"]) || 0,
         engine_baseline_on: date(a["engine_baseline_on"]), engine_baseline_note: a["engine_baseline_note"].to_s.first(200).presence,
+        fuel_k_factor: num(a["fuel_k_factor"])&.then { _1 if _1.positive? }, fuel_k_factor_on: date(a["fuel_k_factor_on"]),
+        fuel_checks_ignored: Array(a["fuel_checks_ignored"]).grep(String).first(1000),
         hobbs_time: num(a["hobbs_time"]) || 0, hobbs_time_offset: num(a["hobbs_time_offset"]) || 0,
         icao_type: a["icao_type"].to_s.upcase.presence&.then { _1.match?(/\A[A-Z0-9]{1,4}\z/) ? _1 : nil }
       )

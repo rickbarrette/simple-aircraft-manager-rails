@@ -69,9 +69,9 @@ class FakeAirTrail
       json(200, data: summarized(@flights[id]))
     in [ :get, %r{\A/api/v1/flights/(\d+)\z} ]
       flight = @flights[path[/\d+\z/].to_i]
-      flight ? json(200, data: summarized(flight)) : json(404, error: { code: "not_found", message: "Flight not found" })
+      flight ? json(200, data: summarized(flight)) : missing("read")
     in [ :put | :delete, %r{\A/api/v1/flights/(\d+)/track\z} ]
-      flight = @flights[path[%r{flights/(\d+)}, 1].to_i] or return json(404, error: { code: "not_found", message: "Flight not found" })
+      flight = @flights[path[%r{flights/(\d+)}, 1].to_i] or return missing("update")
       if req.method == :delete
         flight.delete("track")
         return { status: 204, body: "" }
@@ -80,11 +80,14 @@ class FakeAirTrail
       json(200, data: flight["track"], fill: {})
     in [ :delete, %r{\A/api/v1/flights/(\d+)\z} ]
       id = path[/\d+\z/].to_i
-      @flights.delete(id) ? { status: 204, body: "" } : json(404, error: { code: "not_found", message: "Flight not found" })
+      @flights.delete(id) ? { status: 204, body: "" } : missing("delete")
     else
       json(404, error: { code: "not_found", message: "No route" })
     end
   end
+
+  # What AirTrail really says about a flight that doesn't exist (except to a PUT of the flight).
+  def missing(action) = json(403, error: { code: "insufficient_scope", message: "The credential requires flight.#{action}.any" })
 
   def summarized(flight)
     track = flight["track"]

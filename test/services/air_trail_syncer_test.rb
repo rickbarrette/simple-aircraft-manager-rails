@@ -122,6 +122,20 @@ class AirTrailSyncerTest < ActiveSupport::TestCase
     assert remote_track(flight)
   end
 
+  test "flights deleted in AirTrail don't stop a full sync, and are made again with their tracks" do
+    flight, = recorded_flight
+    later = fly(Date.new(2026, 3, 9), "KBID", "KOQU")
+    gone = @fake.add_existing(date: "2026-03-01", from: "KOQU", to: "KBID")
+    @syncer.push(flight)
+    flight.air_trail_syncs.first.update!(remote_id: gone, sent_track: nil)
+    @fake.flights.clear
+    @syncer.backfill
+    assert_equal "ok", @connection.reload.status
+    assert_equal 2, @fake.flights.size
+    assert remote_track(flight)
+    assert_equal "synced", later.air_trail_syncs.first.status
+  end
+
   test "a failure sending the track keeps the flight's id, so a retry doesn't add it twice" do
     flight, = recorded_flight
     client = @connection.client

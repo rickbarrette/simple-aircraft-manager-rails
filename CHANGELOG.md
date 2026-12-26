@@ -2,6 +2,12 @@
 
 Each release has a **version** (year.month.release, e.g. 2026.11.0) and a **build** (the exact source commit, shown on Admin → About). The newest release is first.
 
+## 2026.12.1
+
+### Fixes
+
+- AirTrail sync no longer stops, reporting a missing permission, at a flight that was deleted in AirTrail. The flight is added there again with its track, and the rest are synced.
+
 ## 2026.12.0
 
 ### Changes

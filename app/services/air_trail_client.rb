@@ -105,6 +105,9 @@ class AirTrailClient
 
     error = json["error"].is_a?(Hash) ? json["error"] : {}
     message = [ error["message"] || "HTTP #{status}", details(error["details"]) ].compact.join(": ")
+    # Asked about a flight that's gone, or isn't the user's, AirTrail says the
+    # key needs flight.….any. The key is fine: .own covers the user's flights.
+    status = 404 if status == 403 && error["message"].to_s.match?(/\bflight\.\w+\.any\b/)
     klass = case status
     when 401, 403 then AuthError
     when 404 then NotFound

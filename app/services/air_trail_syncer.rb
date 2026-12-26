@@ -41,7 +41,12 @@ class AirTrailSyncer
     if body[:track]
       sync.update!(sent_track: track_summary(body[:track]))
     else
-      send_recorded_track(flight, sync)
+      begin
+        send_recorded_track(flight, sync)
+      rescue AirTrailClient::NotFound # deleted in AirTrail: recreate
+        sync.update!(remote_id: @client.create_flight(body), sent_track: nil)
+        send_recorded_track(flight, sync)
+      end
     end
     sync
   rescue UnresolvedAirport, AirTrailClient::ValidationError => e

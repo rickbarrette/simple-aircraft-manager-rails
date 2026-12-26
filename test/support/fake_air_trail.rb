@@ -8,7 +8,7 @@ class FakeAirTrail
   }.freeze
 
   attr_reader :flights, :requests
-  attr_accessor :scopes, :valid_key
+  attr_accessor :scopes, :valid_key, :tracks_behind_sign_in
 
   def initialize(test)
     @test = test
@@ -34,6 +34,7 @@ class FakeAirTrail
   def stub!
     @test.stub_request(:any, /airtrail\.test/).to_return do |req|
       @requests << [ req.method, req.uri.path, req.body.to_s.empty? ? nil : JSON.parse(req.body) ]
+      next { status: 302, headers: { "Location" => "https://login.test/authorize" } } if @tracks_behind_sign_in && req.uri.path.end_with?("/track")
       next json(401, error: { code: "unauthorized", message: "Invalid API key" }) unless req.headers["Authorization"] == "Bearer #{@valid_key}"
       route(req)
     end
@@ -70,6 +71,8 @@ class FakeAirTrail
     in [ :get, %r{\A/api/v1/flights/(\d+)\z} ]
       flight = @flights[path[/\d+\z/].to_i]
       flight ? json(200, data: summarized(flight)) : missing("read")
+    in [ :get, %r{/track\z} ]
+      json(403, error: { code: "insufficient_scope", message: "The credential requires tracks.read" })
     in [ :put | :delete, %r{\A/api/v1/flights/(\d+)/track\z} ]
       flight = @flights[path[%r{flights/(\d+)}, 1].to_i] or return missing("update")
       if req.method == :delete

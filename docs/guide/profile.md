@@ -56,4 +56,6 @@ Turn it on on each phone or computer you want them on; **Send a test** checks it
 
 **AirTrail sync** pushes the flights you log to your AirTrail flight map, with their GPS tracks: the flight's track log, or else the GPS in its engine recordings (dashed where the monitor recorded no position for more than a minute). A track you added in AirTrail yourself is kept, unless you attach a track log to the flight here. In AirTrail, create an API key (Settings → Security) with the scopes shown, then paste your AirTrail address and key here. A full sync first links flights already in AirTrail, so nothing is duplicated. If an airport code can't be matched, enter the code AirTrail uses for it.
 
+If a sign-in proxy such as Authentik protects your AirTrail, let these addresses through without a sign-in (AirTrail checks the API key itself): `/api/v1/me`, `/api/v1/airports`, `/api/v1/aircraft`, `/api/v1/flights`, `/api/v1/flights/<number>` and `/api/v1/flights/<number>/track`. **Test connection** says so when tracks can't get through.
+
 If your AirTrail server is on your private network (an address like 192.168.x.x or 10.x.x.x), only an administrator can connect to it, unless the administrator lists it in `AIRTRAIL_ALLOWED_HOSTS`. This stops accounts from using the app to probe the private network. The app's own server and link-local addresses can't be used at all.

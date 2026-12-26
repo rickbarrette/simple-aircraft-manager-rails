@@ -76,7 +76,9 @@ class AirTrailConnectionsController < ApplicationController
   end
 
   def verify
-    me = @connection.client.me
+    client = @connection.client
+    me = client.me
+    client.check_track_access
     scopes = Array(me.dig("credential", "scopes"))
     missing = me.dig("credential", "kind") == "apiKey" ? AirTrailConnection::REQUIRED_SCOPES - scopes : []
     @connection.update!(remote_user_id: me["id"], remote_username: me["username"], checked_at: Time.current,

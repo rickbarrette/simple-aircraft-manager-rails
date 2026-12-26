@@ -13,6 +13,7 @@ class AirTrailClient
   end
   class NetworkError < Error; end     # retryable: timeouts, connection refused, 5xx
   class AuthError < Error; end        # 401/403: bad key or missing scope
+  class SignInRequired < AuthError; end # a proxy in front of AirTrail wants a sign-in for that address
   class NotFound < Error; end
   class ValidationError < Error; end  # 400/422
 
@@ -31,6 +32,13 @@ class AirTrailClient
   end
 
   def self.allowed_hosts = ENV.fetch("AIRTRAIL_ALLOWED_HOSTS", "").split(",").map { _1.strip.downcase }.compact_blank
+
+  # Whether tracks can be sent: a proxy may let through only some addresses.
+  def check_track_access
+    request(:get, "/api/v1/flights/1/track")
+  rescue NotFound, ValidationError, AuthError => e # AirTrail's own answer (the key can't read tracks)
+    raise if e.is_a?(SignInRequired)
+  end
 
   def me = request(:get, "/api/v1/me").fetch("data")
 
@@ -82,7 +90,9 @@ class AirTrailClient
     http.ipaddr = address(uri.host) # connect to the address that was checked (the name can't be re-pointed in between)
     http.use_ssl = uri.scheme == "https"
     http.open_timeout = http.read_timeout = @timeout
-    handle(http.start { _1.request(req) })
+    response = http.start { _1.request(req) }
+    raise SignInRequired, I18n.t("services.air_trail.sign_in_required", path: path.gsub(/\d+/, "…").sub("v…", "v1")) if response.is_a?(Net::HTTPRedirection)
+    handle(response)
   rescue Timeout::Error, SocketError, SystemCallError, OpenSSL::SSL::SSLError, EOFError, IOError => e
     raise NetworkError, I18n.t("services.air_trail.can_t_reach_airtrail_at", host: @base.host, message: e.message)
   end

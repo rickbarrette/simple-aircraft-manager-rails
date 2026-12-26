@@ -136,6 +136,18 @@ class AirTrailSyncerTest < ActiveSupport::TestCase
     assert_equal "synced", later.air_trail_syncs.first.status
   end
 
+  test "a sign-in proxy that blocks tracks is reported, not retried" do
+    flight, = recorded_flight
+    @fake.tracks_behind_sign_in = true
+    error = assert_raises(AirTrailClient::AuthError) { @syncer.push(flight) }
+    assert_match "asks for a sign-in at /api/v1/flights/…/track", error.message
+    assert_equal [ "error", error.message ], @connection.reload.values_at(:status, :last_error)
+    @fake.tracks_behind_sign_in = false
+    @syncer.push(flight)
+    assert_equal 1, @fake.flights.size
+    assert remote_track(flight)
+  end
+
   test "a failure sending the track keeps the flight's id, so a retry doesn't add it twice" do
     flight, = recorded_flight
     client = @connection.client

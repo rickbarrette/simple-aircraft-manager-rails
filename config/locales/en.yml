@@ -4339,6 +4339,7 @@ en:
       signed_event: Logbook entry signed electronically (%{date})
     air_trail:
       can_t_reach_airtrail_at: 'Can''t reach AirTrail at %{host}: %{message}'
+      sign_in_required: "The server in front of AirTrail asks for a sign-in at %{path}, so AirTrail can't be reached there. Let that address through without one (AirTrail checks the API key itself), then sync again."
       blocked_never: "%{host} is this server or a link-local address, which AirTrail can't be."
       blocked_private: "%{host} is on the private network. Ask an administrator to connect it, or to list it in AIRTRAIL_ALLOWED_HOSTS."
       airtrail_username_must_be_3: AirTrail username must be 3–20 letters, numbers, “.”, “_” or “-”

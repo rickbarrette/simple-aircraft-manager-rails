@@ -2,6 +2,12 @@
 
 Each release has a **version** (year.month.release, e.g. 2026.11.0) and a **build** (the exact source commit, shown on Admin → About). The newest release is first.
 
+## 2026.12.2
+
+### Fixes
+
+- When a sign-in proxy (such as Authentik) in front of AirTrail blocks GPS tracks, the AirTrail sync page and **Test connection** now say which address to let through. Before, the sync kept retrying without a word.
+
 ## 2026.12.1
 
 ### Fixes

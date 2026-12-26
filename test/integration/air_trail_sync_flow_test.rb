@@ -52,6 +52,17 @@ class AirTrailSyncFlowTest < ActionDispatch::IntegrationTest
     assert_match "Invalid API key", response.body
   end
 
+  test "testing the connection says when a sign-in proxy blocks tracks" do
+    @fake.tracks_behind_sign_in = true
+    connect
+    follow_redirect!
+    assert_match "asks for a sign-in", response.body
+    assert_equal "error", @user.air_trail_connection.reload.status
+    @fake.tracks_behind_sign_in = false
+    post test_air_trail_connection_path
+    assert_equal "ok", @user.air_trail_connection.reload.status
+  end
+
   test "updating keeps the stored key when left blank; sync all runs a backfill; disconnect" do
     connect
     patch air_trail_connection_path, params: { air_trail_connection: { base_url: FakeAirTrail::BASE, api_key: "" } }

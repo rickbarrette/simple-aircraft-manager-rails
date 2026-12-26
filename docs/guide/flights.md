@@ -37,11 +37,11 @@ A file you attach to a single flight counts as a recording as well.
 
 ## Flight maps
 
-A flight with a track log or a recording with GPS shows its **map**, colored by altitude, ground speed or the hottest cylinder. The **Flight map** tab shows all of the aircraft's flights: recorded tracks, and straight dashed lines between the airports of flights without one. Click a line to open the flight. The button under **+** and **−** zooms back out to show everything (or everything in the year you picked).
+A flight with a track log or a recording with GPS shows its **map**, colored by altitude, ground speed or the hottest cylinder. The **Flight map** tab shows all of the aircraft's flights: recorded tracks, and straight purple lines between the airports of flights without one. Click a line to open the flight. The button under **+** and **−** zooms back out to show everything (or everything in the year you picked).
 
 Some monitors refresh the GPS position only every few minutes. The map then shows each position as a dot and draws straight lines between them, so turns and patterns are missing. Attach a track log from a tablet or an ADS-B site for the real path; it's used first.
 
-The background is the FAA's VFR sectional chart over OpenStreetMap, loaded by your browser from their servers. **It's not for navigation.** An administrator can turn it off in **Admin**, **Settings**.
+The background is the FAA's VFR sectional chart over OpenStreetMap (zoomed in, terminal area charts where there are any, then streets), loaded by your browser from their servers. **It's not for navigation.** An administrator can turn it off in **Admin**, **Settings**.
 
 ## Engine trends
 

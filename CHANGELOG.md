@@ -9,6 +9,7 @@ Each release has a **version** (year.month.release, e.g. 2026.11.0) and a **buil
 - **Fuel records against the engine monitor.** Oil & Fuel → **Fuel vs. monitor** compares the fuel you logged with the fuel the monitor says was burned, and tells you how far off the monitor reads. Its tank gauges also show fills that weren't logged or were logged with the wrong amount.
 - **K-factor calculator.** Works out a better fuel flow K-factor for the monitor from your fills, or from the numbers of one fill.
 - **Flight map** and **Engine** have their own tabs on the aircraft's pages. Trends and recordings are both under Engine.
+- **Sharper flight maps.** The street map is sharp on phones and other high-density screens too. Zoomed in, the FAA's more detailed terminal area charts show around busier airports, and closer than the charts go, the map changes to streets instead of a blurred chart. Straight lines between airports are solid and easier to see.
 
 ## 2026.12.2
 

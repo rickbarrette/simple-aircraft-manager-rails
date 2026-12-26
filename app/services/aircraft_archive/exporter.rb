@@ -128,7 +128,10 @@ module AircraftArchive
         description: a.description, purchased: a.purchased&.iso8601, status: a.status, time_basis: a.time_basis, electronic_records_since: a.electronic_records_since&.iso8601,
         loading_stations: a.loading_stations, cg_envelope: a.cg_envelope, ad_watch_terms: a.ad_watch_terms, tach_time: dec(a.tach_time),
         tach_time_offset: dec(a.tach_time_offset), hobbs_time: dec(a.hobbs_time), hobbs_time_offset: dec(a.hobbs_time_offset),
-        picture: file(a.picture, "aircraft_pictures"), icao_type: a.icao_type }
+        picture: file(a.picture, "aircraft_pictures"), icao_type: a.icao_type,
+        engine_baseline_on: a.engine_baseline_on&.iso8601, engine_baseline_note: a.engine_baseline_note,
+        # Here because the original app refuses top-level keys it doesn't know.
+        engine_recordings: a.engine_recordings.includes(:flight_logs, data_attachment: :blob).map { recording_hash(_1) } }
     end
 
     # Carried as a record of the signature; the importing system can't re-check
@@ -204,6 +207,11 @@ module AircraftArchive
         elements_ppm: o.elements, oil_properties: o.oil_properties.presence, lab_comments: o.lab_comments.to_s,
         status: o.status, notes: o.notes.to_s, excluded_from_averages: o.excluded_from_averages,
         filter_hours: dec(o.filter_hours), element_averages: o.element_averages, report: file(o.report, "oil_reports") }
+    end
+
+    def recording_hash(r)
+      { id: id(r), filename: r.filename, source: r.source, clock_shift_days: r.clock_shift_days, links_fixed: r.links_fixed,
+        flight_logs: r.flight_logs.map { id(_1) }, data: file(r.data, "engine_recordings") }
     end
 
     def flight_hash(f)

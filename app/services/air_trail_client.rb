@@ -53,6 +53,11 @@ class AirTrailClient
   def create_flight(body) = request(:post, "/api/v1/flights", body: body).dig("data", "id")
   def update_flight(id, body) = request(:put, "/api/v1/flights/#{Integer(id)}", body: body)
 
+  # The flight, with a summary of its track (or nil): pointCount, sourceFormat, sourceName.
+  def flight(id) = request(:get, "/api/v1/flights/#{Integer(id)}").fetch("data")
+  def set_track(id, track) = request(:put, "/api/v1/flights/#{Integer(id)}/track", body: track)
+  def delete_track(id) = request(:delete, "/api/v1/flights/#{Integer(id)}/track")
+
   def delete_flight(id)
     request(:delete, "/api/v1/flights/#{Integer(id)}")
   rescue NotFound

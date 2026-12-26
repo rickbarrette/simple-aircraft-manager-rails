@@ -67,7 +67,7 @@ class FlightDay
   def oil_added = sum(:oil_added)
   def pilots = flights.filter_map { _1.user&.display_name }.uniq
   def track_log? = flights.any? { _1.track_log.attached? }
-  def engine_data? = flights.any? { _1.engine_data.attached? }
+  def engine_data? = flights.any?(&:engine_data?)
 
   private
 

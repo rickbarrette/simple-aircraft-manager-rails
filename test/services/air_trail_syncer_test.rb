@@ -1,6 +1,9 @@
 require "test_helper"
 
 class AirTrailSyncerTest < ActiveSupport::TestCase
+  include EngineFiles
+  include ActiveJob::TestHelper
+
   setup do
     @fake = FakeAirTrail.new(self)
     @user = create_user
@@ -51,6 +54,102 @@ class AirTrailSyncerTest < ActiveSupport::TestCase
     @fake.flights.delete(first)
     f.update!(notes: "Changed again")
     assert_not_equal first, @syncer.push(f).remote_id
+  end
+
+  def recorded_flight(**options)
+    flight = fly(Date.new(2026, 3, 1), "KOQU", "KBID", tach: 0.5, tach_out: 100.0, tach_in: 100.5)
+    recording = store_recording(@a, from: 100.0, to: 100.5, **options)
+    EngineMatcher.apply!(@a)
+    [ flight.reload, recording ]
+  end
+
+  def remote_track(flight) = @fake.flights.fetch(flight.air_trail_syncs.first.remote_id)["track"]
+  def track_requests = @fake.requests.count { _1[1].end_with?("/track") }
+
+  test "an engine recording's track is sent, once, kept through edits, and removed with the recording" do
+    flight, recording = recorded_flight
+    assert_equal "synced", @syncer.push(flight).status
+    assert_equal "Flt0001.csv", remote_track(flight)["sourceName"]
+    @syncer.push(flight)
+    assert_equal 1, track_requests
+
+    flight.update!(notes: "Smooth")
+    @syncer.push(flight)
+    assert remote_track(flight)
+    assert_equal 1, track_requests
+
+    recording.destroy!
+    @syncer.push(flight.reload)
+    assert_nil remote_track(flight)
+  end
+
+  test "a track added in AirTrail is never replaced or removed by a recording's" do
+    flight, recording = recorded_flight
+    flight.air_trail_syncs.create!(connection: @connection, remote_id: @fake.add_existing(date: "2026-03-01", from: "KOQU", to: "KBID"))
+    mine = { "coordinates" => [ [ -71, 41 ], [ -72, 42 ] ], "sourceFormat" => "gpx", "sourceName" => "mine.gpx" }
+    @fake.flights.values.last["track"] = mine
+    assert_equal "synced", @syncer.push(flight).status
+    assert_equal mine, remote_track(flight)
+
+    # nor when it took the place of the one sent from here
+    @fake.flights.values.last.delete("track")
+    @syncer.push(flight)
+    assert_equal "Flt0001.csv", remote_track(flight)["sourceName"]
+    @fake.flights.values.last["track"] = mine
+    recording.destroy!
+    @syncer.push(flight.reload)
+    assert_equal mine, remote_track(flight)
+    assert_equal 1, track_requests
+  end
+
+  test "a track log wins over the recording, which takes over again when it's removed" do
+    flight, = recorded_flight
+    @syncer.push(flight)
+    flight.track_log.attach(io: File.open(Rails.root.join("test/fixtures/files/tracks/flight.gpx")), filename: "flight.gpx")
+    @syncer.push(flight)
+    assert_equal "flight.gpx", remote_track(flight)["sourceName"]
+    flight.track_log.purge
+    @syncer.push(flight.reload)
+    assert_equal "Flt0001.csv", remote_track(flight)["sourceName"]
+  end
+
+  test "a flight deleted in AirTrail is made again with its track" do
+    flight, = recorded_flight
+    @syncer.push(flight)
+    @fake.flights.clear
+    flight.update!(notes: "Again")
+    @syncer.push(flight)
+    assert remote_track(flight)
+  end
+
+  test "a failure sending the track keeps the flight's id, so a retry doesn't add it twice" do
+    flight, = recorded_flight
+    client = @connection.client
+    client.define_singleton_method(:set_track) { |*| raise AirTrailClient::NetworkError, "down" }
+    assert_raises(AirTrailClient::NetworkError) { AirTrailSyncer.new(@connection, client: client).push(flight) }
+    @syncer.push(flight)
+    assert_equal 1, @fake.flights.size
+    assert remote_track(flight)
+  end
+
+  test "matching and removing recordings syncs the flights they belong to" do
+    flight = fly(Date.new(2026, 3, 1), "KOQU", "KBID", tach: 0.5, tach_out: 100.0, tach_in: 100.5)
+    other = fly(Date.new(2026, 3, 2), "KBID", "KOQU", tach: 0.5, tach_out: 100.5, tach_in: 101.0)
+    recording = store_recording(@a, from: 100.0, to: 100.5)
+    clear_enqueued_jobs
+    EngineMatcher.apply!(@a)
+    pushed = -> { enqueued_jobs.select { _1["job_class"] == "AirTrailPushJob" }.map { _1["arguments"].first } }
+    assert_equal [ flight.id ], pushed.call
+    clear_enqueued_jobs
+    EngineMatcher.apply!(@a) # nothing new
+    assert_empty pushed.call
+    recording.destroy!
+    assert_equal [ flight.id ], pushed.call
+    assert_not_includes pushed.call, other.id
+    clear_enqueued_jobs
+    @connection.update!(enabled: false)
+    AirTrailPushJob.push_later([ flight.id ])
+    assert_empty pushed.call
   end
 
   test "airports are looked up once and cached" do

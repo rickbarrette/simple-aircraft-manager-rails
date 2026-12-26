@@ -1,0 +1,33 @@
+<% content_for :title, t(".title", tail_number: @aircraft.tail_number) %>
+<%= render "shared/aircraft_header", aircraft: @aircraft %>
+<section class="card">
+  <div class="card-header">
+    <div><h2 class="card-title"><%= t(".engine_recordings") %></h2><p class="hint"><%= t(".hint") %></p></div>
+    <div class="flex gap-2">
+      <%= link_to t(".trends"), aircraft_engine_trends_path(@aircraft), class: "btn-secondary btn-sm" %>
+      <% if can?(:import_flights) %><%= link_to t(".upload"), new_aircraft_engine_import_path(@aircraft), class: "btn-primary btn-sm" %><% end %>
+    </div>
+  </div>
+  <nav class="flex flex-wrap gap-2 px-4 py-3" aria-label="<%= t(".show") %>">
+    <% @counts.each do |name, count| %>
+      <%= link_to "#{t(".filters.#{name}")} (#{count})", aircraft_engine_recordings_path(@aircraft, show: name),
+            class: [ "btn-sm", (name == @filter ? "btn-primary" : "btn-secondary") ], aria: { current: ("page" if name == @filter) } %>
+    <% end %>
+  </nav>
+  <% if @recordings.any? %>
+    <div class="overflow-x-auto"><table class="table">
+      <thead><tr><th><%= t(".recording") %></th><th><%= t(".tach") %></th><th class="text-right"><%= t(".engine_run") %></th><th><%= t(".flights") %></th></tr></thead>
+      <tbody>
+        <% @recordings.each do |r| %>
+          <tr><td data-label=""><%= link_to fmt_time(r.flown_at), aircraft_engine_recording_path(@aircraft, r), class: "link whitespace-nowrap" %><span class="block text-xs text-slate-500"><%= r.filename %></span></td>
+            <td class="whitespace-nowrap tabular-nums" data-label="<%= t(".tach") %>"><%= r.tach_start ? "#{r.tach_start} → #{r.tach_end}" : "—" %></td>
+            <td class="text-right tabular-nums" data-label="<%= t(".engine_run") %>"><%= run_duration(r.run_seconds) %></td>
+            <td data-label="<%= t(".flights") %>"><%= recording_flights(r, r.flight_logs) %></td></tr>
+        <% end %>
+      </tbody>
+    </table></div>
+    <% if @more || @page > 1 %><div class="flex justify-between px-4 py-3 text-sm">
+      <span><%= link_to t(".newer"), aircraft_engine_recordings_path(@aircraft, show: @filter, page: @page - 1), class: "link" if @page > 1 %></span>
+      <span><%= link_to t(".older"), aircraft_engine_recordings_path(@aircraft, show: @filter, page: @page + 1), class: "link" if @more %></span></div><% end %>
+  <% else %><%= empty_state t(".none") %><% end %>
+</section>

@@ -287,6 +287,7 @@ en:
         offsite_backups_kept: Database copies kept in Google Drive
         documents_claude_text: Read scanned documents with Claude
         anyone_adds_aircraft: Who can add aircraft
+        map_tiles: Map background
         logbook_templates_seeded: Built-in logbook templates added
     recordkeeping_policy:
       fillable:
@@ -737,6 +738,21 @@ en:
           envelope_weights: Envelope weights must be more than 0
           fuel_weight: Fuel weight per gallon must be between 4 and 9 lb
   flash:
+    engine_imports:
+      choose_files: Choose the recordings to upload.
+      nothing_new: "Nothing new in those files: every recording is already here, or the engine never ran."
+      added: "Added %{recordings}, covering %{flights}."
+      added_event:
+        one: "%{count} engine recording added"
+        other: "%{count} engine recordings added"
+      discarded: Upload discarded. Nothing was added.
+    engine_recordings:
+      flights_saved: Flights saved.
+      deleted: Engine recording deleted.
+      deleted_event: Engine recording deleted
+    engine_trends:
+      baseline_saved: Baseline saved.
+      baseline_event: Engine trend baseline changed
     admin_integrations:
       saved: Integration saved.
       revoked: "%{name} revoked: its token no longer works and its webhook is stopped."
@@ -1743,6 +1759,11 @@ en:
         save_settings: Save Settings
         cancel: Cancel
         read_scanned_documents_with: Read scanned documents with
+        flight_maps: Flight maps
+        map_background: Map background
+        map_tiles_on: FAA sectional chart and OpenStreetMap
+        map_tiles_off: None (just the track)
+        map_tiles_hint: "The charts come straight from the FAA's and OpenStreetMap's servers to the browser, so those servers see which areas are looked at (not the flights). None keeps everything on this server."
         claude_better_on_handwriting_uses: Claude (better on handwriting; uses the Anthropic API)
         tesseract_free_on_this_server: Tesseract (free, on this server)
         it_isn_t: " (it isn't)"
@@ -2007,7 +2028,7 @@ en:
   air_trail_connections:
     show:
       airtrail_sync: AirTrail sync
-      push_the_flights_you_log_html: Push the flights you log to your <a href="https://github.com/johanohly/AirTrail" class="link" target="_blank" rel="noopener noreferrer">AirTrail</a> flight map, with GPS tracks.
+      push_the_flights_you_log_html: Push the flights you log to your <a href="https://github.com/johanohly/AirTrail" class="link" target="_blank" rel="noopener noreferrer">AirTrail</a> flight map, with their GPS tracks (from track logs or engine recordings).
       connection: Connection
       airtrail_url: AirTrail URL
       api_key: API key
@@ -2033,7 +2054,7 @@ en:
       disconnect_airtrail: Disconnect AirTrail
       setting_up_the_api_key: Setting up the API key
       in_airtrail_open_settings_security_html: 'In AirTrail, open <strong>Settings → Security</strong> and create an API key with these scopes:'
-      the_key_is_stored_encrypted: The key is stored encrypted. Flights go to the AirTrail account of the pilot who logged them, with you in the pilot seat, the tail number as registration, and the GPS track if one is attached.
+      the_key_is_stored_encrypted: The key is stored encrypted. Flights go to the AirTrail account of the pilot who logged them, with you in the pilot seat, the tail number as registration, and the GPS track from a track log, or else from the flight's engine recordings. A track you added in AirTrail yourself is kept when the flight has no track log here.
       each_aircraft_s_icao_type_html: Each aircraft's <strong>ICAO type</strong> (Edit aircraft) sets the aircraft type in AirTrail.
       last_full_sync_ago: Last full sync %{backfilled_at} ago.
       run_a_full_sync_to: Run a full sync to send your existing flights.
@@ -2056,7 +2077,7 @@ en:
       in_airtrail_open_settings_import_html: In AirTrail, open <strong>Settings → Import</strong> and choose <strong>AirTrail</strong> as the source.
       select_the_downloaded_file: Select the downloaded file.
       map_any_airports_airtrail_doesn: Map any airports AirTrail doesn't recognize (small private fields may need this).
-      each_flight_is_imported_with: Each flight is imported with you in the pilot seat, the tail number as the registration, and its tach/Hobbs time in the note. Duration comes from Hobbs time (or tach). GPS track logs (GPX, KML or CSV) are included.
+      each_flight_is_imported_with: Each flight is imported with you in the pilot seat, the tail number as the registration, and its tach/Hobbs time in the note. Duration comes from Hobbs time (or tach). GPS tracks are included, from track logs (GPX, KML or CSV) or engine recordings; with many recordings the download takes a minute.
       set_up_airtrail_sync: Set up AirTrail sync
       prefer_automatic_to_push_new_html: Prefer automatic? %{link} to push new flights as you log them.
       re_importing_later_is_safe: 'Re-importing later is safe with AirTrail''s de-duplication left on; repeat legs on the same day and route are numbered #2, #3… so they aren''t merged.'
@@ -2437,6 +2458,141 @@ en:
       and_hobbs_to: and hobbs to %{hobbs_in}
       skipped: Skipped
       warning: Warning
+  flight_maps:
+    color_by: Color by
+    year: Year
+    loading: Loading the map…
+    map: Flight map
+    show:
+      title: "%{tail_number} Flight Map"
+      flight_map: Flight map
+      hint: Click a line to open its flight.
+      flights: Flights
+  engine_imports:
+    new:
+      title: "%{tail_number} Upload Engine Recordings"
+      upload_engine_recordings: Upload engine recordings
+      explain: "Pick everything downloaded from the engine monitor (CGR-30P / CGR-30C .csv files). Each recording is matched to its flights by tach, and you review the matches before anything is saved."
+      whole_folder: The whole folder
+      files: Or files
+      skips: "Recordings already here, and ones where the engine never ran, are skipped, so you can pick the same folder again after every download."
+      upload: Upload
+      review: Review the matches
+      cancel: Cancel
+      waiting_html: "An earlier upload is waiting for you to review. %{link}"
+      review_it: Review it
+    show:
+      title: "%{tail_number} Review Engine Recordings"
+      review: Review the matches
+      matched: matched to flights
+      flights_covered: flights covered
+      not_logged: No flight logged
+      ground_runs: ground runs
+      clock_off:
+        one: "The monitor's clock is %{count} day %{direction}, going by your flight dates. Dates here are corrected; the files stay as they were."
+        other: "The monitor's clock is %{count} days %{direction}, going by your flight dates. Dates here are corrected; the files stay as they were."
+      clock_varies:
+        one: "%{count} recording needed a different correction."
+        other: "%{count} recordings needed a different correction."
+      save: Save
+      discard: Discard this upload
+      discard_confirm: Discard this upload? Nothing from it will be added.
+      other_aircraft: From another aircraft
+      other_aircraft_hint: "These say they were recorded on another aircraft and are left out. Tick any that are %{tail_number}'s."
+      check: Check these
+      check_hint: "The tach matches, but the flight's date is more than a day off. Often the flight was logged later. Untick any that don't belong together."
+      not_logged_hint: "They're kept, and are matched by themselves if you log the flight."
+      sure_title: Matched
+      sure_hint: Tach and date agree.
+      ground_title: Ground runs
+      ground_hint: The engine ran but the aircraft didn't fly.
+    matches:
+      recording: Recording
+      recorded: Recorded
+      monitor_said: "monitor said %{date}"
+      tach: Tach
+      engine_run: Engine run
+      flights: Flights
+  engine_recordings:
+    slow: slow
+    fast: fast
+    not_logged: No flight logged
+    ground_run: Ground run
+    clock_corrected:
+      one: "· flown %{date} (monitor clock %{count} day %{direction})"
+      other: "· flown %{date} (monitor clock %{count} days %{direction})"
+    index:
+      title: "%{tail_number} Engine Recordings"
+      engine_recordings: Engine recordings
+      hint: Every time the engine ran, with the monitor's clock corrected.
+      trends: Trends
+      upload: Upload
+      show: Show
+      filters:
+        all: All
+        unmatched: No flight logged
+        ground_runs: Ground runs
+      recording: Recording
+      tach: Tach
+      engine_run: Engine run
+      flights: Flights
+      newer: Newer
+      older: Older
+      none: No recordings here.
+    show:
+      title: "%{tail_number} Engine Recording"
+      engine_recording: Engine recording
+      download: "Download %{file}"
+      details: Details
+      delete: Delete
+      delete_confirm: Delete this recording and its file?
+      one_leg: "This recording covers %{count} flights without a shutdown. Only this flight's part is shown."
+      flights: Flights
+      matched_by_tach: Matched by tach.
+      chosen_by_hand: Chosen by hand.
+      save_flights: Save flights
+  engine_trends:
+    show:
+      title: "%{tail_number} Engine Trends"
+      engine_trends: Engine trends
+      hint: "The last %{recent} flights with steady cruise, compared with the %{base} before them."
+      recordings: Recordings
+      not_enough: "%{have} of the %{needed} flights with steady cruise needed since the baseline started."
+      steady: Steady
+      nothing_changed: Recent flights read like the ones before them.
+      since: "Since %{date}."
+      not_a_diagnosis: "This compares numbers from flight to flight. It can miss problems and isn't a diagnosis or a substitute for inspection."
+      cruise_readings: Cruise readings by flight
+      baseline: Start the baseline over
+      baseline_hint: "After maintenance that changes the readings (moved probes, new baffles, an overhaul), so new flights aren't compared with old ones. A new engine is noticed by the monitor's engine hours."
+      start_over_on: Compare only flights from
+      why: Why
+      why_example: CHT probes moved
+      save: Save
+    charts:
+      cht_difference: CHT compared with the other cylinders
+      egt_difference: EGT compared with the other cylinders
+    alerts:
+      cht:
+        high: "Cylinder %{cylinder} CHT is %{amount} hotter than usual next to the others"
+        low: "Cylinder %{cylinder} CHT is %{amount} cooler than usual next to the others"
+        advice: "A moved or failing probe does this too. Otherwise look at cooling (baffles), mixture distribution, ignition and compression."
+      egt:
+        high: "Cylinder %{cylinder} EGT is %{amount} higher than usual next to the others"
+        low: "Cylinder %{cylinder} EGT is %{amount} lower than usual next to the others"
+        advice: "A probe can do this. Otherwise look at spark plugs, ignition, induction leaks and valves."
+      oil_p:
+        high: "Oil pressure is %{amount} higher than usual"
+        low: "Oil pressure is %{amount} lower than usual"
+        advice: "Check the oil level and grade, and the sender. A real drop needs a mechanic before more flying."
+      oil_t:
+        high: "Oil temperature is %{amount} higher than usual"
+        low: "Oil temperature is %{amount} lower than usual"
+        advice: "Warmer weather does this too. Otherwise look at the oil level, cooler and airflow."
+      volts:
+        high: "Voltage is %{amount} higher than usual"
+        low: "Voltage is %{amount} lower than usual"
+        advice: "Look at the alternator or generator, the regulator, the belt and connections."
   flight_logs:
     edit:
       correct_flight: Correct Flight
@@ -2512,6 +2668,18 @@ en:
       fuel_flow: Fuel flow
       oil_temp: Oil temp
     index:
+      flight_map: Flight map
+      engine_trends: Engine trends
+      engine_recordings: Engine recordings
+      upload_engine_recordings: Upload engine recordings
+      see_trends: See the trends
+      engine_trends_changed_html:
+        one: "An engine reading has changed on recent flights. %{link}"
+        other: "%{count} engine readings have changed on recent flights. %{link}"
+      see_them: See them
+      unmatched_recordings_html:
+        one: "%{count} engine recording has no flight logged for it. %{link}"
+        other: "%{count} engine recordings have no flight logged for them. %{link}"
       flights: "%{tail_number} Flights"
       flight_log: Flight Log
       import_from_spreadsheet: Import from spreadsheet
@@ -2556,6 +2724,9 @@ en:
       log_and_next_leg: Save and log next leg
       log_and_next_leg_title: Saves this flight and opens the form for the next one, starting where it ended
     show:
+      map: Map
+      loading: Loading…
+      show_recording: "Show %{file} (%{duration})"
       flight_on_html: Flight on %{date}
       delete_this_flight_log_aircraft: Delete this flight log? Aircraft and component hours will NOT be rolled back.
       delete: Delete
@@ -3889,6 +4060,7 @@ en:
     flight_logs:
       manifold_pressure: Manifold pressure
       oil_temp: Oil temp
+      gps_altitude: GPS altitude
       volts: Volts
       fuel_flow: Fuel flow
       oil_pressure: Oil pressure
@@ -4205,6 +4377,7 @@ en:
       since_purchase: Since purchase
     engine_data:
       not_a_recognized_engine_monitor: Not a recognized engine monitor file (expected a CGR-30P/CGR-30C .csv recording)
+      too_large: The recording is too large to read
       no_data_rows_found: No data rows found
       recording_has_no_start_date: Recording has no start date (Local Time line missing)
     track:
@@ -4292,6 +4465,34 @@ en:
       not_entries: 'Not logbook entries (forms, tags…), so nothing was transcribed from: %{pages}.'
       unreadable: 'Too hard to read: %{pages}.'
   js:
+    engine_upload:
+      picked:
+        one: "%{count} recording picked. Press Upload."
+        other: "%{count} recordings picked. Press Upload."
+      choose_files: Choose the recordings to upload.
+      progress: "%{done} of %{total} files"
+      added: "%{n} added"
+      duplicates: "%{n} already here"
+      not_run: "%{n} skipped (engine never ran)"
+      nothing_new: Nothing new to add.
+      finished_with_errors: Some files weren't added. Review the others, or press Upload to try again.
+      too_large: "%{name} is too large."
+      failed: "%{name} didn't upload."
+    flight_map:
+      failed: Couldn't load the map (%{message}).
+      altitude: Altitude
+      speed: Ground speed
+      cht: Hottest CHT
+      sectional: VFR sectional
+      show_all: Show all
+      sparse: "This monitor recorded a position only every %{minutes} minutes or so (the dots). The line between them is drawn straight, so turns and traffic patterns don't show. A track log attached to the flight is used instead when there is one."
+      no_track: No track for this flight.
+      all_years: All
+      recorded: Recorded track
+      straight: Straight line between airports
+      flights:
+        one: "%{count} flight"
+        other: "%{count} flights"
     connection:
       offline: "Offline: can't reach the server. Pages saved for offline use still work."
       back_online: Back online.
@@ -4406,6 +4607,9 @@ en:
       lower: 'This lowers the reading: use it only to correct a mistake.'
       no_change: 'These are the current readings: nothing to update.'
   counts:
+    recording:
+      one: "%{count} recording"
+      other: "%{count} recordings"
     problem:
       one: "%{count} problem"
       other: "%{count} problems"
@@ -4448,6 +4652,9 @@ en:
       saved_pages: 'Saved for pre-flight (may be out of date):'
       saved_overview: "%{tail} overview"
   push:
+    engine_trend:
+      title: "%{tail}: engine readings have changed"
+      body: "%{items}. Worth a look, not a diagnosis."
     grounding_squawk:
       title: "%{tail} grounded by a squawk"
       body: "%{issue}"

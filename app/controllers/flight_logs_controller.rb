@@ -3,7 +3,7 @@ class FlightLogsController < ApplicationController
   requires_permission :log_flights, only: %i[new create]
   requires_permission :delete_flights, only: :destroy
   checks_permission_itself only: %i[edit update attach_engine_data remove_engine_data]
-  before_action :set_flight_log, only: %i[show edit update engine_data_series attach_engine_data remove_engine_data]
+  before_action :set_flight_log, only: %i[show edit update map engine_data_series attach_engine_data remove_engine_data]
   before_action :require_flight_editor!, only: %i[edit update]
   helper_method :can_edit_flight?
   before_action :require_engine_data_access!, only: %i[attach_engine_data remove_engine_data]
@@ -19,11 +19,12 @@ class FlightLogsController < ApplicationController
                      .offset((@page - 1) * DAYS_PER_PAGE).limit(DAYS_PER_PAGE + 1).pluck(:date)
     @more = dates.size > DAYS_PER_PAGE
     logs = @aircraft.flight_logs.where(date: dates.first(DAYS_PER_PAGE))
-                    .includes(:user).with_attached_track_log.with_attached_engine_data
+                    .includes(:user).with_attached_track_log.with_attached_engine_data.includes(:engine_recordings)
     @days = FlightDay.group(logs)
     return render(partial: "flight_logs/days", locals: { days: @days, page: @page, more: @more }) if turbo_frame_request?
 
     @stats = FlightStats.new(@aircraft)
+    @unmatched = @aircraft.engine_recordings.flying.unlinked.count
   end
 
   def show
@@ -37,8 +38,16 @@ class FlightLogsController < ApplicationController
     rescue EngineDataParser::Error, ActiveStorage::FileNotFoundError => e
       @engine_data_error = t("flash.flight_logs.engine_data_unreadable", message: e.message)
     end
+    # Recordings uploaded in bulk (its own attached file is shown as such).
+    @engine_recordings = @flight_log.engine_recordings.with_attached_data.reject { _1.source == "flight" && @flight_log.engine_data.attached? }
+    @has_map = @flight_log.track_log.attached? || @flight_log.engine_recordings.any? { _1.path.present? }
     @air_trail_connection = @flight_log.user&.air_trail_connection
     @air_trail_sync = @flight_log.air_trail_syncs.first
+  end
+
+  # JSON for the flight's map.
+  def map
+    render json: FlightMapData.for_flight(@flight_log)
   end
 
   # JSON for the interactive engine chart viewer (loaded when a chart is clicked).
@@ -100,6 +109,7 @@ class FlightLogsController < ApplicationController
 
   def remove_engine_data
     @flight_log.engine_data.purge_later
+    EngineRecordingJob.perform_later(@flight_log.id)
     redirect_to aircraft_flight_log_path(@aircraft, @flight_log), notice: t("flash.flight_logs.engine_data_removed")
   end
 

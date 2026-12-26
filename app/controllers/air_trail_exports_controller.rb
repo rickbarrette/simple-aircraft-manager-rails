@@ -10,7 +10,10 @@ class AirTrailExportsController < ApplicationController
   def create
     @export = build_export
     if @export.valid?
-      send_data @export.to_json, filename: @export.filename, type: "application/json", disposition: "attachment"
+      headers["Content-Disposition"] = ActionDispatch::Http::ContentDisposition.format(disposition: "attachment", filename: @export.filename)
+      headers["Cache-Control"] = "no-store"
+      self.content_type = "application/json"
+      self.response_body = @export.each_part
     else
       render :new, status: :unprocessable_entity
     end

@@ -1,0 +1,32 @@
+<% content_for :title, t(".title", tail_number: @aircraft.tail_number) %>
+<%= render "shared/aircraft_header", aircraft: @aircraft %>
+<% file_classes = "block w-full text-sm text-slate-600 file:mr-3 file:rounded-md file:border-0 file:bg-slate-100 file:px-3 file:py-1.5 file:text-sm file:font-medium hover:file:bg-slate-200" %>
+<% if @open&.engine_recordings&.any? %>
+  <p class="mb-4 max-w-3xl rounded-md bg-amber-50 px-4 py-3 text-sm text-amber-800 ring-1 ring-amber-200"><%= t(".waiting_html", link: link_to(t(".review_it"), aircraft_engine_import_path(@aircraft, @open), class: "link")) %></p>
+<% end %>
+<%= form_with url: aircraft_engine_imports_path(@aircraft), multipart: true, class: "card card-body max-w-3xl space-y-4",
+      data: { controller: "engine-upload", action: "submit->engine-upload#submit", engine_upload_known_value: @known.to_json,
+              engine_upload_max_bytes_value: UploadValidation.max_size } do %>
+  <div><h2 class="card-title"><%= t(".upload_engine_recordings") %></h2><p class="text-sm text-slate-500"><%= t(".explain") %></p></div>
+  <div class="grid gap-4 sm:grid-cols-2">
+    <div data-engine-upload-target="folderField" hidden>
+      <%= label_tag :folder, t(".whole_folder"), class: "label" %>
+      <input type="file" id="folder" webkitdirectory multiple class="<%= file_classes %>" data-engine-upload-target="folder" data-action="change->engine-upload#pick">
+    </div>
+    <div>
+      <%= label_tag :files, t(".files"), class: "label" %>
+      <%= file_field_tag "files[]", id: "files", multiple: true, accept: ".csv,.gz", class: file_classes, data: { engine_upload_target: "input", action: "change->engine-upload#pick" } %>
+    </div>
+  </div>
+  <p class="hint !mt-1"><%= t(".skips") %></p>
+  <div data-engine-upload-target="progress" hidden class="space-y-2">
+    <div class="h-2 overflow-hidden rounded bg-slate-100"><div class="h-full w-0 bg-sky-600 transition-[width]" data-engine-upload-target="bar"></div></div>
+    <p class="text-sm text-slate-600" data-engine-upload-target="status" role="status"></p>
+    <ul class="list-disc pl-5 text-sm text-red-700" data-engine-upload-target="errors"></ul>
+  </div>
+  <div class="flex gap-2">
+    <button type="submit" class="btn-primary" data-engine-upload-target="submit"><%= t(".upload") %></button>
+    <a href="#" hidden class="btn-primary" data-engine-upload-target="review"><%= t(".review") %></a>
+    <%= link_to t(".cancel"), aircraft_flight_logs_path(@aircraft), class: "btn-secondary" %>
+  </div>
+<% end %>

@@ -1,0 +1,45 @@
+<% content_for :title, t(".title", tail_number: @aircraft.tail_number) %>
+<%= render "shared/aircraft_header", aircraft: @aircraft %>
+<div class="space-y-6">
+  <section class="card">
+    <div class="card-header"><div><h2 class="card-title"><%= t(".engine_trends") %></h2><p class="hint"><%= t(".hint", recent: EngineTrends::RECENT, base: EngineTrends::BASE) %></p></div>
+      <%= link_to t(".recordings"), aircraft_engine_recordings_path(@aircraft), class: "btn-secondary btn-sm" %></div>
+    <div class="card-body space-y-3">
+      <% if !@trends.enough? %>
+        <p class="text-sm text-slate-600"><%= t(".not_enough", have: @trends.current.size, needed: @trends.needed) %></p>
+      <% elsif @trends.alerts.empty? %>
+        <p class="text-sm"><span class="badge-green"><%= t(".steady") %></span> <%= t(".nothing_changed") %></p>
+      <% end %>
+      <% @trends.alerts.each do |alert| %>
+        <div class="rounded-md bg-amber-50 px-4 py-3 text-sm text-amber-900 ring-1 ring-amber-200">
+          <p class="font-semibold"><%= alert.title %></p>
+          <p><%= t(".since", date: fmt_date(alert.since)) %> <%= alert.advice %></p>
+        </div>
+      <% end %>
+      <p class="hint"><%= t(".not_a_diagnosis") %></p>
+    </div>
+  </section>
+
+  <% if @trends.recordings.any? %>
+    <section class="card">
+      <div class="card-header"><h2 class="card-title"><%= t(".cruise_readings") %></h2></div>
+      <div class="grid gap-6 p-4 lg:grid-cols-2">
+        <% engine_trend_charts(@trends).each do |chart| %>
+          <figure><figcaption class="mb-1 text-xs font-semibold text-slate-600"><%= chart[:title] %></figcaption>
+            <%= line_chart chart[:series], ytitle: chart[:unit], height: "220px", curve: false, points: false, min: nil, colors: chart[:colors], legend: chart[:series].many? ? "bottom" : false, library: { animation: false } %></figure>
+        <% end %>
+      </div>
+    </section>
+  <% end %>
+
+  <section class="card max-w-3xl">
+    <div class="card-header"><div><h2 class="card-title"><%= t(".baseline") %></h2><p class="hint"><%= t(".baseline_hint") %></p></div></div>
+    <% if can?(:manage_components) %>
+      <%= form_with model: @aircraft, url: aircraft_engine_trends_path(@aircraft), method: :patch, class: "card-body flex flex-wrap items-end gap-3" do |f| %>
+        <div><%= f.label :engine_baseline_on, t(".start_over_on"), class: "label" %><%= f.date_field :engine_baseline_on, class: "input" %></div>
+        <div class="min-w-0 flex-1"><%= f.label :engine_baseline_note, t(".why"), class: "label" %><%= f.text_field :engine_baseline_note, maxlength: 200, class: "input", placeholder: t(".why_example") %></div>
+        <%= f.submit t(".save"), class: "btn-secondary" %>
+      <% end %>
+    <% else %><p class="card-body text-sm"><%= @aircraft.engine_baseline_on ? [ fmt_date(@aircraft.engine_baseline_on), @aircraft.engine_baseline_note ].compact_blank.join(" · ") : "—" %></p><% end %>
+  </section>
+</div>

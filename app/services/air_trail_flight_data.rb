@@ -52,8 +52,11 @@ module AirTrailFlightData
     leg_numbers(same_route)[flight.id]
   end
 
-  # AirTrail TrackInput from the flight's track log, or nil.
-  def track(flight)
+  # AirTrail TrackInput: the flight's track log, or else its engine recordings'
+  # GPS. nil without either.
+  def track(flight) = track_log(flight) || RecordedTrack.for(flight)
+
+  def track_log(flight)
     TrackParser.parse_attachment(flight.track_log)&.as_air_trail_json
   rescue TrackParser::Error, ActiveStorage::FileNotFoundError
     nil

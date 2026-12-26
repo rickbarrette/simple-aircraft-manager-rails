@@ -25,6 +25,9 @@ class Aircraft < ApplicationRecord
   has_many :ad_compliances, dependent: :destroy
   has_many :drs_imports, dependent: :delete_all
   has_many :major_records, dependent: :destroy
+  has_many :engine_imports, dependent: :delete_all
+  has_many :all_engine_recordings, class_name: "EngineRecording", dependent: :destroy # with uploads still being reviewed
+  has_many :engine_recordings, -> { confirmed }
   has_many :flight_logs, dependent: :destroy
   has_many :consumable_records, dependent: :destroy
   has_many :oil_analyses, dependent: :destroy

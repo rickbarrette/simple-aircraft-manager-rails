@@ -10,3 +10,4 @@ pin "Chart.bundle", to: "Chart.bundle.js"
 pin "next_due"
 pin "i18n"
 pin "@rails/activestorage", to: "activestorage.esm.js"
+pin "leaflet", preload: false # 1.9.4, loaded when a map is shown

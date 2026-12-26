@@ -1,0 +1,19 @@
+<%# Recordings with the flights suggested for them. Locals: matches (EngineMatcher::Result), choose (can untick) %>
+<div class="overflow-x-auto"><table class="table">
+  <thead><tr><th><%= t(".recording") %></th><th><%= t(".recorded") %></th><th><%= t(".tach") %></th><th class="text-right"><%= t(".engine_run") %></th><th><%= t(".flights") %></th></tr></thead>
+  <tbody>
+    <% matches.each do |m| %>
+      <% r = m.recording %>
+      <tr><td class="break-all" data-label=""><%= r.filename %></td>
+        <td class="whitespace-nowrap" data-label="<%= t(".recorded") %>"><%= fmt_date(m.flown_on) %><% if m.shift_days.nonzero? %><span class="block text-xs text-slate-500"><%= t(".monitor_said", date: fmt_date(r.monitor_date)) %></span><% end %></td>
+        <td class="whitespace-nowrap tabular-nums" data-label="<%= t(".tach") %>"><%= r.tach_start ? "#{r.tach_start} → #{r.tach_end}" : "—" %></td>
+        <td class="text-right tabular-nums" data-label="<%= t(".engine_run") %>"><%= run_duration(r.run_seconds) %></td>
+        <td data-label="<%= t(".flights") %>">
+          <% if choose %>
+            <%= hidden_field_tag "offered[]", r.id, id: nil %>
+            <label class="flex items-start gap-2"><%= check_box_tag "link[]", r.id, true, id: "link_#{r.id}", class: "mt-0.5 h-4 w-4 rounded border-slate-300" %><span><%= recording_flights(r, m.flights) %></span></label>
+          <% else %><%= recording_flights(r, m.flights) %><% end %>
+        </td></tr>
+    <% end %>
+  </tbody>
+</table></div>

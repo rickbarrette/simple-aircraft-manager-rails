@@ -2,6 +2,23 @@
 
 Each release has a **version** (year.month.release, e.g. 2026.11.0) and a **build** (the exact source commit, shown on Admin → About). The newest release is first.
 
+## 2026.12.0
+
+### Changes
+
+- **Upload engine recordings in bulk.** Flights → **More** → **Upload engine recordings** takes the whole folder downloaded from a CGR-30P / CGR-30C. Recordings already here and power-ups without an engine start are skipped, the rest are paired with their flights by tach, and you review the matches before saving. One recording can cover several legs, and a flight can have several recordings; ground runs are kept too.
+- **The monitor's clock is corrected.** When its dates are off from your flight dates by the same number of days, the app says so and shows the right dates. The files aren't changed.
+- **Flight maps.** A flight with a track log, or an engine recording with GPS, shows its track on the FAA sectional chart, colored by altitude, ground speed or CHT. **Flight map** shows every flight of the aircraft.
+- **Engine trends.** Cruise readings from flight to flight, with a notice on the Flights tab and a push notification when a cylinder's CHT or EGT, the oil pressure or temperature, or the voltage has clearly changed on recent flights. After maintenance that changes readings, start the baseline over from a date.
+- **Tracks in AirTrail.** Flights synced or exported to AirTrail carry the GPS track from their engine recordings when they have no track log. A track you added in AirTrail yourself is kept. Removing a track log or recording here removes its track there.
+- Engine charts also show GPS altitude.
+
+### For administrators
+
+- Flight maps load their background from the FAA's and OpenStreetMap's servers (in the browser). **Admin → Settings → Map background** turns that off.
+- Aircraft archives and records packages carry the engine recordings. Versions before this one leave them out when importing.
+- The update adds tables for engine recordings, filled in when the new version starts.
+
 ## 2026.11.8
 
 ### Changes

@@ -40,7 +40,7 @@
                 <td class="whitespace-nowrap" data-label="Route">
                   <%= fl.route_summary.presence || blank %>
                   <% if fl.track_log.attached? %><span class="ml-1" role="img" title="<%= t(".gps_track_attached") %>" aria-label="<%= t(".gps_track_attached") %>">📍</span><% end %>
-                  <% if fl.engine_data.attached? %><span class="ml-1" role="img" title="<%= t(".engine_data_attached") %>" aria-label="<%= t(".engine_data_attached") %>">📈</span><% end %>
+                  <% if fl.engine_data? %><span class="ml-1" role="img" title="<%= t(".engine_data_attached") %>" aria-label="<%= t(".engine_data_attached") %>">📈</span><% end %>
                 </td>
                 <td class="text-right tabular-nums whitespace-nowrap" data-label="<%= t(".distance") %>"><% if (d = day.leg_distance(fl)) %><%= nm.(d) %><% else %><%= blank %><% end %></td>
                 <td class="text-right tabular-nums" data-label="Tach"><%= fl.tach_time ? hours(fl.tach_time) : blank %></td>

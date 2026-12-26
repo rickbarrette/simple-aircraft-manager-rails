@@ -6,7 +6,8 @@ Rails.application.configure do
     policy.default_src :self
     policy.script_src :self
     policy.style_src :self, :unsafe_inline
-    policy.img_src :self, :data, :blob
+    # Map backgrounds (Admin → Settings): FAA sectional charts and OpenStreetMap.
+    policy.img_src :self, :data, :blob, "https://tiles.arcgis.com", "https://tile.openstreetmap.org"
     policy.font_src :self, :data
     policy.connect_src :self
     policy.media_src :self, :blob

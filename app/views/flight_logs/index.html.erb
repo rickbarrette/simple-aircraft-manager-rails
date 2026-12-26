@@ -1,10 +1,20 @@
 <% content_for :title, t(".flights", tail_number: @aircraft.tail_number) %>
 <%= render "shared/aircraft_header", aircraft: @aircraft %>
 <% if @stats.any? %><%= render "flight_logs/stats", stats: @stats %><% end %>
+<% if @aircraft.engine_trend_keys.any? %>
+  <p class="mb-4 rounded-md bg-amber-50 px-4 py-3 text-sm text-amber-800 ring-1 ring-amber-200"><%= t(".engine_trends_changed_html", count: @aircraft.engine_trend_keys.size, link: link_to(t(".see_trends"), aircraft_engine_trends_path(@aircraft), class: "link")) %></p>
+<% end %>
+<% if @unmatched.positive? %>
+  <p class="mb-4 rounded-md bg-slate-50 px-4 py-3 text-sm text-slate-600 ring-1 ring-slate-200"><%= t(".unmatched_recordings_html", count: @unmatched, link: link_to(t(".see_them"), aircraft_engine_recordings_path(@aircraft, show: "unmatched"), class: "link")) %></p>
+<% end %>
 <section class="card">
   <div class="card-header">
     <h2 class="card-title"><%= t(".flight_log") %></h2>
     <%= more_menu do %>
+      <%= link_to t(".flight_map"), aircraft_flight_map_path(@aircraft), class: "menu-item" %>
+      <%= link_to t(".engine_trends"), aircraft_engine_trends_path(@aircraft), class: "menu-item" %>
+      <%= link_to t(".engine_recordings"), aircraft_engine_recordings_path(@aircraft), class: "menu-item" %>
+      <% if can?(:import_flights) %><%= link_to t(".upload_engine_recordings"), new_aircraft_engine_import_path(@aircraft), class: "menu-item" %><% end %>
       <% if can?(:import_flights) %><%= link_to t(".import_from_spreadsheet"), new_aircraft_flight_import_path(@aircraft), class: "menu-item" %><% end %>
       <% if can?(:log_flights) %><%= link_to t(".export_for_airtrail"), new_aircraft_air_trail_export_path(@aircraft), class: "menu-item" %><% end %>
       <% if can?(:edit_any_flight) %><%= link_to t(".standardize_airport_codes"), aircraft_airport_codes_path(@aircraft), class: "menu-item" %><% end %>

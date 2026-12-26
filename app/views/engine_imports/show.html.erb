@@ -1,0 +1,55 @@
+<% content_for :title, t(".title", tail_number: @aircraft.tail_number) %>
+<%= render "shared/aircraft_header", aircraft: @aircraft %>
+<% flying, ground = @matches.partition { _1.recording.flight? }
+   linked, unmatched = flying.partition { _1.flights.any? }
+   check, sure = linked.partition(&:date_disagrees?)
+   shift = @matches.map(&:shift_days).tally.max_by(&:last)&.first.to_i
+   others = @matches.count { _1.shift_days != shift } %>
+<%= form_with url: aircraft_engine_import_path(@aircraft, @import), method: :patch, class: "max-w-5xl space-y-6" do |f| %>
+  <section class="card">
+    <div class="card-header"><h2 class="card-title"><%= t(".review") %></h2></div>
+    <div class="card-body space-y-3">
+      <dl class="grid grid-cols-2 gap-4 sm:grid-cols-4">
+        <% { matched: linked.size, flights_covered: @matches.flat_map(&:flights).uniq.size, not_logged: unmatched.size, ground_runs: ground.size }.each do |key, count| %>
+          <div><dt class="text-xs text-slate-500"><%= t(".#{key}") %></dt><dd class="text-2xl font-semibold tabular-nums"><%= count %></dd></div>
+        <% end %>
+      </dl>
+      <% if shift.nonzero? %>
+        <p class="rounded-md bg-sky-50 px-3 py-2 text-sm text-sky-900 ring-1 ring-sky-200"><%= t(".clock_off", count: shift.abs, direction: t(shift.positive? ? "engine_recordings.slow" : "engine_recordings.fast")) %>
+          <%= t(".clock_varies", count: others) if others.positive? %></p>
+      <% end %>
+      <div class="flex gap-2"><%= f.submit t(".save"), class: "btn-primary" %>
+        <%= link_to t(".discard"), aircraft_engine_import_path(@aircraft, @import), class: "btn-secondary", data: { turbo_method: :delete, turbo_confirm: t(".discard_confirm") } %></div>
+    </div>
+  </section>
+
+  <% if @foreign.any? %>
+    <section class="card">
+      <div class="card-header"><div><h2 class="card-title"><%= t(".other_aircraft") %> (<%= @foreign.size %>)</h2><p class="hint"><%= t(".other_aircraft_hint", tail_number: @aircraft.tail_number) %></p></div></div>
+      <ul class="card-body space-y-1 text-sm">
+        <% @foreign.each do |r| %>
+          <li><label class="flex items-center gap-2"><%= check_box_tag "foreign[]", r.id, false, id: "foreign_#{r.id}", class: "h-4 w-4 rounded border-slate-300" %> <%= r.filename %> · <%= r.tail_number %> · <%= fmt_date(r.monitor_date) %></label></li>
+        <% end %>
+      </ul>
+    </section>
+  <% end %>
+  <% if check.any? %>
+    <section class="card">
+      <div class="card-header"><div><h2 class="card-title"><%= t(".check") %> (<%= check.size %>)</h2><p class="hint"><%= t(".check_hint") %></p></div></div>
+      <%= render "matches", matches: check, choose: true %>
+    </section>
+  <% end %>
+  <% if unmatched.any? %>
+    <section class="card">
+      <div class="card-header"><div><h2 class="card-title"><%= t(".not_logged") %> (<%= unmatched.size %>)</h2><p class="hint"><%= t(".not_logged_hint") %></p></div></div>
+      <%= render "matches", matches: unmatched, choose: false %>
+    </section>
+  <% end %>
+  <% { sure: sure, ground: ground }.each do |key, list| %>
+    <% next if list.empty? %>
+    <details class="card group">
+      <summary class="card-header cursor-pointer"><span><span class="card-title"><%= t(".#{key}_title") %> (<%= list.size %>)</span><span class="hint block"><%= t(".#{key}_hint") %></span></span><span aria-hidden="true" class="text-slate-400 transition group-open:rotate-90">›</span></summary>
+      <%= render "matches", matches: list, choose: false %>
+    </details>
+  <% end %>
+<% end %>

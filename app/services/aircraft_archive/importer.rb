@@ -149,6 +149,7 @@ module AircraftArchive
       import_notes
       import_oil_analyses
       import_flight_logs
+      import_engine_recordings
       @aircraft.roles.find_or_create_by!(user: @owner) { _1.role = Role.owner } if @owner
       @aircraft.log_event!("aircraft", "Aircraft imported from a .sam.zip archive",
                            notes: [ @manifest["source_instance"].presence && "Source: #{@manifest['source_instance']}", summary ].compact.join(". "),
@@ -175,6 +176,7 @@ module AircraftArchive
         loading_stations: a["loading_stations"].is_a?(Hash) ? a["loading_stations"] : nil,
         cg_envelope: a["cg_envelope"].is_a?(Array) ? a["cg_envelope"] : nil, ad_watch_terms: a["ad_watch_terms"].to_s.first(500).presence,
         tach_time: num(a["tach_time"] || a["flight_time"]) || 0, tach_time_offset: num(a["tach_time_offset"]) || 0,
+        engine_baseline_on: date(a["engine_baseline_on"]), engine_baseline_note: a["engine_baseline_note"].to_s.first(200).presence,
         hobbs_time: num(a["hobbs_time"]) || 0, hobbs_time_offset: num(a["hobbs_time_offset"]) || 0,
         icao_type: a["icao_type"].to_s.upcase.presence&.then { _1.match?(/\A[A-Z0-9]{1,4}\z/) ? _1 : nil }
       )
@@ -497,6 +499,28 @@ module AircraftArchive
       (@consumable_flight_links || {}).each do |record_id, archive_flight_id|
         flight_id = @map[:flight_log][archive_flight_id] or next
         ConsumableRecord.where(id: record_id).update_all(flight_log_id: flight_id)
+      end
+    end
+
+    # The files are read again rather than trusting an archive's summaries.
+    def import_engine_recordings
+      list = @manifest["aircraft"]["engine_recordings"]
+      (list.is_a?(Array) ? list.grep(Hash) : []).each do |data|
+        name = data["filename"].to_s
+        next warn("Engine recording #{name}: the file is missing") if data["data"].blank?
+        blob = upload(data["data"].to_s)
+        recording = EngineRecording.store!(@aircraft, blob.download, filename: name, confirmed_at: Time.current,
+                                           source: EngineRecording::SOURCES.include?(data["source"]) ? data["source"] : "bulk",
+                                           clock_shift_days: data["clock_shift_days"].to_i.clamp(-20_000, 20_000), links_fixed: data["links_fixed"] == true)
+        Array(data["flight_logs"]).filter_map { @map[:flight_log][_1.to_s] }.uniq.each { recording.engine_recording_flights.create!(flight_log_id: _1) }
+        tick("engine_recordings")
+      rescue Error, EngineDataParser::Error, EngineRecording::NotRun => e
+        warn("Engine recording #{name}: #{e.message}")
+      rescue EngineRecording::Duplicate
+        next
+      ensure
+        blob&.purge
+        @created_blobs.delete(blob)
       end
     end
 

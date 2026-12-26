@@ -16,7 +16,7 @@ class AirTrailExport
   TYPE_FORMAT = /\A[A-Z0-9]{1,4}\z/
   EXPORT_USER_ID = "sam-pilot".freeze
 
-  attr_reader :errors
+  attr_reader :errors, :username
 
   def initialize(aircraft, username:, aircraft_type: nil, only_user: nil)
     @aircraft = aircraft
@@ -36,7 +36,7 @@ class AirTrailExport
 
   def flights
     @flights ||= begin
-      scope = @aircraft.flight_logs.includes(track_log_attachment: :blob).order(:date, :created_at, :id)
+      scope = @aircraft.flight_logs.includes(:engine_recordings, track_log_attachment: :blob).order(:date, :created_at, :id)
       scope = scope.where(user: @only_user) if @only_user
       scope.to_a
     end
@@ -48,13 +48,22 @@ class AirTrailExport
 
   def filename = "#{@aircraft.tail_number.parameterize}-airtrail-#{Date.current}.json"
 
-  def to_json(*) = JSON.pretty_generate(as_json)
+  def to_json(*) = each_part.to_a.join
 
-  def as_json(*)
-    {
-      flights: exportable.zip(leg_numbers).map { |f, leg| flight_json(f, leg) },
-      users: [ { id: EXPORT_USER_ID, username: @username, displayName: @username } ]
-    }
+  # The file in parts, a flight at a time: reading the engine recordings of
+  # hundreds of flights takes a while, so the download starts right away.
+  def each_part
+    parts = exportable.zip(leg_numbers).map { |f, leg| [ f, flight_json(f, leg) ] } # in the user's language, before streaming
+    Enumerator.new do |out|
+      out << %({"flights":[\n)
+      parts.each_with_index do |(flight, json), i|
+        track = AirTrailFlightData.track(flight)
+        json[:track] = track if track
+        out << ",\n" unless i.zero?
+        out << JSON.generate(json)
+      end
+      out << %(\n],"users":#{JSON.generate([ { id: EXPORT_USER_ID, username: @username, displayName: @username } ])}}\n)
+    end
   end
 
   private
@@ -67,7 +76,7 @@ class AirTrailExport
   end
 
   def flight_json(f, leg)
-    json = {
+    {
       date: f.date.iso8601,
       datePrecision: "day",
       from: { code: airport(f.departure_location) },
@@ -85,9 +94,6 @@ class AirTrailExport
           seatClass: nil, flightReason: nil, customFields: {} }
       ]
     }
-    track = AirTrailFlightData.track(f)
-    json[:track] = track if track
-    json
   end
 
   def aircraft_name

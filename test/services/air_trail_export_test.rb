@@ -1,6 +1,8 @@
 require "test_helper"
 
 class AirTrailExportTest < ActiveSupport::TestCase
+  include EngineFiles
+
   setup do
     @user = create_user
     @a = create_aircraft(owner: @user, tail_number: "N12345", make: "Cessna", model: "150L")
@@ -75,6 +77,14 @@ class AirTrailExportTest < ActiveSupport::TestCase
     assert_equal 2, flights.first.dig("track", "times").size
     assert_not flights.last.key?("track")
     assert_equal "C150", flights.first.dig("aircraft", "icao")
+  end
+
+  test "includes engine recordings' tracks" do
+    flight = fly Date.new(2026, 3, 1), "KOQU", "KBID", tach: 0.5
+    flight.update!(tach_out: 100.0, tach_in: 100.5)
+    store_recording(@a, from: 100.0, to: 100.5)
+    EngineMatcher.apply!(@a)
+    assert_equal "Flt0001.csv", JSON.parse(export.to_json).dig("flights", 0, "track", "sourceName")
   end
 
   test "validates username and aircraft type" do

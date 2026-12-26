@@ -13,6 +13,7 @@ class Setting < ApplicationRecord
     # Who can add aircraft (and so become an Owner, who invites people): 0
     # administrators only, 1 everyone.
     "anyone_adds_aircraft" => { default: 0, in: 0..1 },
+    "map_tiles" => { default: 1, in: 0..1 }, # chart and street map behind flight maps
     "logbook_templates_seeded" => { default: 0, in: 0..1 } # internal flag
   }.freeze
   LABELS = LabelSet.new("setting.keys", INTEGERS.keys)
@@ -24,6 +25,8 @@ class Setting < ApplicationRecord
     def max_upload_mb = integer("max_upload_mb")
     def max_upload_bytes = max_upload_mb.megabytes
     def anyone_adds_aircraft? = integer("anyone_adds_aircraft") == 1
+
+    def map_tiles? = integer("map_tiles") == 1
 
     def integer(key)
       definition = INTEGERS.fetch(key)

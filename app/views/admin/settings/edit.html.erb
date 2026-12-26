@@ -46,6 +46,13 @@
     <p class="hint"><%= t(".who_can_add_aircraft_hint") %></p>
   </div>
 
+  <h2 class="card-title pt-2"><%= t(".flight_maps") %></h2>
+  <div>
+    <%= label_tag "settings[map_tiles]", t(".map_background"), class: "label" %>
+    <%= select_tag "settings[map_tiles]", options_for_select([ [ t(".map_tiles_on"), 1 ], [ t(".map_tiles_off"), 0 ] ], @values["map_tiles"].to_i), id: "settings_map_tiles", class: "input" %>
+    <p class="hint"><%= t(".map_tiles_hint") %></p>
+  </div>
+
   <h2 class="card-title pt-2"><%= t(".document_search") %></h2>
   <div>
     <%= label_tag "settings[documents_claude_text]", t(".read_scanned_documents_with"), class: "label" %>

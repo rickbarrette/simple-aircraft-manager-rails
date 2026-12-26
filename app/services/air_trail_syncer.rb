@@ -4,6 +4,8 @@
 #   changed since the last sync. Skips unchanged flights (payload digest).
 # - backfill: link flights that already exist in AirTrail (e.g. from an
 #   earlier file import) instead of duplicating them, then push the rest.
+# - A track log goes with its flight. A track from engine recordings is sent
+#   on its own, and never replaces one the user added in AirTrail.
 # - Airports are looked up by code once per connection and cached; codes
 #   AirTrail doesn't know are recorded so the user can map them by hand.
 class AirTrailSyncer
@@ -32,18 +34,15 @@ class AirTrailSyncer
     sync = @connection.syncs.find_or_initialize_by(flight_log: flight)
     body = payload(flight, leg: leg == :lookup ? AirTrailFlightData.leg_number(flight) : leg)
     digest = Digest::SHA256.hexdigest(JSON.generate(body))
-    return sync if sync.remote_id && sync.status == "synced" && sync.payload_digest == digest
-
-    if sync.remote_id
-      begin
-        @client.update_flight(sync.remote_id, body)
-      rescue AirTrailClient::NotFound # deleted in AirTrail: recreate
-        sync.remote_id = @client.create_flight(body)
-      end
-    else
-      sync.remote_id = @client.create_flight(body)
+    unless sync.remote_id && sync.status == "synced" && sync.payload_digest == digest
+      send_flight(sync, body)
+      sync.update!(status: "synced", payload_digest: digest, synced_at: Time.current, last_error: nil)
     end
-    sync.update!(status: "synced", payload_digest: digest, synced_at: Time.current, last_error: nil)
+    if body[:track]
+      sync.update!(sent_track: track_summary(body[:track]))
+    else
+      send_recorded_track(flight, sync)
+    end
     sync
   rescue UnresolvedAirport, AirTrailClient::ValidationError => e
     sync&.update!(status: "error", last_error: e.message)
@@ -93,7 +92,7 @@ class AirTrailSyncer
                       seatClass: nil, flightReason: nil, customFields: {} } ],
       customFields: {}
     }
-    track = AirTrailFlightData.track(flight)
+    track = AirTrailFlightData.track_log(flight)
     body[:track] = track if track
     body
   end
@@ -124,6 +123,39 @@ class AirTrailSyncer
   end
 
   private
+
+  def send_flight(sync, body)
+    if sync.remote_id
+      begin
+        return @client.update_flight(sync.remote_id, body)
+      rescue AirTrailClient::NotFound # deleted in AirTrail: recreate
+        sync.sent_track = nil
+      end
+    end
+    sync.remote_id = @client.create_flight(body)
+  end
+
+  # Adds, replaces or removes the track in AirTrail to match the recordings,
+  # unless the one there isn't ours.
+  def send_recorded_track(flight, sync)
+    track = RecordedTrack.for(flight)
+    wanted = track && track_summary(track)
+    sent = sync.sent_track
+    return if wanted == sent
+    there = @client.flight(sync.remote_id)["track"]
+    return if there && [ wanted, sent ].compact.none? { _1.slice("sourceName", "pointCount") == there.slice("sourceName", "pointCount") }
+
+    if track
+      @client.set_track(sync.remote_id, track)
+    elsif there
+      @client.delete_track(sync.remote_id)
+    end
+    sync.update!(sent_track: wanted, synced_at: Time.current)
+  end
+
+  def track_summary(track)
+    { "digest" => Digest::SHA256.hexdigest(JSON.generate(track)), "sourceName" => track[:sourceName], "pointCount" => track[:coordinates].size }
+  end
 
   def aircraft_id(icao_type)
     return nil if icao_type.blank?

@@ -7,6 +7,8 @@ class FlightLog < ApplicationRecord
   # Capture AirTrail ids before the sync rows are deleted, so the remote flights can be removed too.
   before_destroy :remember_air_trail_flights, prepend: true
   has_many :air_trail_syncs, dependent: :delete_all
+  has_many :engine_recording_flights, dependent: :delete_all
+  has_many :engine_recordings, -> { confirmed.chronological }, through: :engine_recording_flights
   has_one_attached :track_log
   has_one_attached :engine_data # engine monitor recording (CGR-30P CSV)
 
@@ -17,6 +19,8 @@ class FlightLog < ApplicationRecord
   validate :engine_data_readable
   before_validation :derive_times
   normalizes :departure_location, :destination_location, with: ->(code) { code.strip.upcase.presence }
+  before_save { @engine_data_changed = attachment_changes.key?("engine_data") }
+  after_commit :update_engine_recordings, on: %i[create update]
   after_commit :push_to_air_trail, on: %i[create update]
   after_commit :delete_from_air_trail, on: :destroy
 
@@ -36,7 +40,20 @@ class FlightLog < ApplicationRecord
     aircraft.flight_logs.maximum(:id) == id && (tach_in.nil? || tach_in == aircraft.tach_time)
   end
 
+  def engine_data? = engine_data.attached? || engine_recordings.any?
+
   private
+
+  # An attached engine file also counts as a recording (for maps and trends);
+  # a new flight or corrected readings may match recordings already uploaded.
+  def update_engine_recordings
+    if @engine_data_changed
+      EngineRecordingJob.perform_later(id)
+    elsif saved_changes.keys.intersect?(%w[id date tach_out tach_in tach_time]) && EngineRecording.exists?(aircraft_id: aircraft_id)
+      EngineMatchJob.perform_later(aircraft_id)
+    end
+    @engine_data_changed = false
+  end
 
   # Reject files the engine data parser can't read, before they're stored.
   def engine_data_readable

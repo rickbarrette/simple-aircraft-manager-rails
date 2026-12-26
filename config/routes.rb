@@ -63,8 +63,17 @@ Rails.application.routes.draw do
         get :engine_data, action: :engine_data_series
         patch :engine_data, action: :attach_engine_data
         delete :engine_data, action: :remove_engine_data
+        get :map
       end
     end
+    resource :flight_map, only: :show
+    resources :engine_imports, only: %i[new create show update destroy] do
+      post :files, on: :member, action: :add
+    end
+    resources :engine_recordings, only: %i[index show update destroy] do
+      get :series, on: :member
+    end
+    resource :engine_trends, only: %i[show update]
     resource :air_trail_export, path: "airtrail_export", only: %i[new create]
     resource :airport_codes, only: %i[show update]
     resource :flight_import, only: %i[new create show] do

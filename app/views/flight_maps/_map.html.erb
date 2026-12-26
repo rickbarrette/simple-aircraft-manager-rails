@@ -1,0 +1,14 @@
+<%# A map drawn by flight_map_controller.js. Locals: url (JSON), height (class) %>
+<% content_for :head, stylesheet_link_tag("leaflet", "data-turbo-track": "reload") unless content_for(:head).to_s.include?("leaflet") %>
+<div data-controller="flight-map" data-flight-map-url-value="<%= url %>" data-flight-map-tiles-value="<%= Setting.map_tiles? %>" data-flight-map-flight-url-value="<%= aircraft_flight_logs_path(@aircraft) %>">
+  <div class="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2 text-xs text-slate-600">
+    <label data-flight-map-target="colorField" hidden><%= t("flight_maps.color_by") %>
+      <select class="input ml-1 inline-block w-auto py-1 text-xs" data-flight-map-target="color" data-action="flight-map#draw"></select></label>
+    <label data-flight-map-target="yearField" hidden><%= t("flight_maps.year") %>
+      <select class="input ml-1 inline-block w-auto py-1 text-xs" data-flight-map-target="year" data-action="flight-map#draw"></select></label>
+    <span data-flight-map-target="legend" class="flex items-center gap-2 tabular-nums"></span>
+    <span data-flight-map-target="status" role="status"><%= t("flight_maps.loading") %></span>
+  </div>
+  <div class="isolate <%= height %> w-full bg-slate-100" data-flight-map-target="map" role="region" aria-label="<%= t("flight_maps.map") %>"></div>
+  <p class="hint px-4 py-2" data-flight-map-target="note" hidden></p>
+</div>

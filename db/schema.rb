@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_16_030000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_26_020000) do
   create_table "access_invitation_redemptions", force: :cascade do |t|
     t.integer "access_invitation_id", null: false
     t.integer "user_id", null: false
@@ -161,6 +161,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_16_030000) do
     t.datetime "synced_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.json "sent_track"
     t.index ["air_trail_connection_id", "flight_log_id"], name: "idx_air_trail_syncs_unique", unique: true
     t.index ["air_trail_connection_id"], name: "index_air_trail_syncs_on_air_trail_connection_id"
     t.index ["flight_log_id"], name: "index_air_trail_syncs_on_flight_log_id"
@@ -189,6 +190,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_16_030000) do
     t.datetime "ad_watch_checked_at"
     t.date "electronic_records_since"
     t.json "notified_issue_keys", default: [], null: false
+    t.date "engine_baseline_on"
+    t.string "engine_baseline_note"
+    t.json "engine_trend_keys", default: [], null: false
   end
 
   create_table "aircraft_airworthiness_directives", id: false, force: :cascade do |t|
@@ -509,6 +513,53 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_16_030000) do
     t.datetime "updated_at", null: false
     t.index ["aircraft_id"], name: "index_drs_imports_on_aircraft_id"
     t.index ["user_id"], name: "index_drs_imports_on_user_id"
+  end
+
+  create_table "engine_imports", force: :cascade do |t|
+    t.integer "aircraft_id", null: false
+    t.integer "user_id"
+    t.datetime "confirmed_at"
+    t.json "declined", default: [], null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["aircraft_id"], name: "index_engine_imports_on_aircraft_id"
+    t.index ["user_id"], name: "index_engine_imports_on_user_id"
+  end
+
+  create_table "engine_recording_flights", force: :cascade do |t|
+    t.integer "engine_recording_id", null: false
+    t.integer "flight_log_id", null: false
+    t.index ["engine_recording_id", "flight_log_id"], name: "idx_on_engine_recording_id_flight_log_id_15c23f35cc", unique: true
+    t.index ["flight_log_id"], name: "index_engine_recording_flights_on_flight_log_id"
+  end
+
+  create_table "engine_recordings", force: :cascade do |t|
+    t.integer "aircraft_id", null: false
+    t.integer "engine_import_id"
+    t.string "source", default: "bulk", null: false
+    t.string "filename", null: false
+    t.string "digest", null: false
+    t.string "kind", null: false
+    t.string "tail_number"
+    t.string "unit_id"
+    t.integer "flight_number"
+    t.datetime "recorded_at", null: false
+    t.integer "utc_offset", default: 0, null: false
+    t.integer "clock_shift_days", default: 0, null: false
+    t.decimal "tach_start", precision: 8, scale: 2
+    t.decimal "tach_end", precision: 8, scale: 2
+    t.decimal "engine_hours", precision: 8, scale: 2
+    t.integer "run_seconds", default: 0, null: false
+    t.decimal "fuel_burned", precision: 6, scale: 2
+    t.json "path"
+    t.json "cruise"
+    t.boolean "links_fixed", default: false, null: false
+    t.datetime "confirmed_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["aircraft_id", "digest"], name: "index_engine_recordings_on_aircraft_id_and_digest", unique: true
+    t.index ["aircraft_id"], name: "index_engine_recordings_on_aircraft_id"
+    t.index ["engine_import_id"], name: "index_engine_recordings_on_engine_import_id"
   end
 
   create_table "entry_signatures", force: :cascade do |t|
@@ -1035,6 +1086,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_16_030000) do
   add_foreign_key "draft_batches", "users", column: "created_by_id"
   add_foreign_key "drs_imports", "aircraft", on_delete: :cascade
   add_foreign_key "drs_imports", "users", on_delete: :nullify
+  add_foreign_key "engine_imports", "aircraft", on_delete: :cascade
+  add_foreign_key "engine_imports", "users", on_delete: :nullify
+  add_foreign_key "engine_recording_flights", "engine_recordings", on_delete: :cascade
+  add_foreign_key "engine_recording_flights", "flight_logs", on_delete: :cascade
+  add_foreign_key "engine_recordings", "aircraft"
+  add_foreign_key "engine_recordings", "engine_imports", on_delete: :nullify
   add_foreign_key "entry_signatures", "logbook_entries"
   add_foreign_key "entry_signatures", "users", on_delete: :nullify
   add_foreign_key "flight_logs", "aircraft"

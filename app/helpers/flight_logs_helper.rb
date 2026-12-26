@@ -25,7 +25,8 @@ module FlightLogsHelper
       [ I18n.t("helpers.flight_logs.fuel_flow"), [ :fuel_flow ], "gph" ],
       [ I18n.t("helpers.flight_logs.oil_temp"), [ :oil_t ], "°F" ],
       [ I18n.t("helpers.flight_logs.oil_pressure"), [ :oil_p ], "psi" ],
-      [ I18n.t("helpers.flight_logs.volts"), [ :volts ], "V" ]
+      [ I18n.t("helpers.flight_logs.volts"), [ :volts ], "V" ],
+      [ I18n.t("helpers.flight_logs.gps_altitude"), [ :gps_alt ], "ft" ]
     ].filter_map do |title, keys, unit, colors|
       keys = keys.select { recording.channels.key?(_1) }
       { title: title, keys: keys, unit: unit, colors: colors || [ CHART_COLOR ] } if keys.any?

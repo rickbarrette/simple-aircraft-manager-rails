@@ -1,0 +1,7 @@
+<% content_for :title, t(".title", tail_number: @aircraft.tail_number) %>
+<%= render "shared/aircraft_header", aircraft: @aircraft %>
+<section class="card">
+  <div class="card-header"><div><h2 class="card-title"><%= t(".flight_map") %></h2><p class="hint"><%= t(".hint") %></p></div>
+    <%= link_to t(".flights"), aircraft_flight_logs_path(@aircraft), class: "btn-secondary btn-sm" %></div>
+  <%= render "map", url: aircraft_flight_map_path(@aircraft, format: :json), height: "h-[70vh]" %>
+</section>

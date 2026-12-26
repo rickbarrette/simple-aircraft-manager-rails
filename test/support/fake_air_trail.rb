@@ -65,14 +65,30 @@ class FakeAirTrail
     in [ :put, %r{\A/api/v1/flights/(\d+)\z} ]
       id = path[/\d+\z/].to_i
       return json(404, error: { code: "not_found", message: "Flight not found" }) unless @flights.key?(id)
-      @flights[id] = JSON.parse(req.body).merge("id" => id)
-      json(200, data: @flights[id])
+      @flights[id] = @flights[id].slice("track").merge(JSON.parse(req.body), "id" => id) # a track left out is kept
+      json(200, data: summarized(@flights[id]))
+    in [ :get, %r{\A/api/v1/flights/(\d+)\z} ]
+      flight = @flights[path[/\d+\z/].to_i]
+      flight ? json(200, data: summarized(flight)) : json(404, error: { code: "not_found", message: "Flight not found" })
+    in [ :put | :delete, %r{\A/api/v1/flights/(\d+)/track\z} ]
+      flight = @flights[path[%r{flights/(\d+)}, 1].to_i] or return json(404, error: { code: "not_found", message: "Flight not found" })
+      if req.method == :delete
+        flight.delete("track")
+        return { status: 204, body: "" }
+      end
+      flight["track"] = JSON.parse(req.body)
+      json(200, data: flight["track"], fill: {})
     in [ :delete, %r{\A/api/v1/flights/(\d+)\z} ]
       id = path[/\d+\z/].to_i
       @flights.delete(id) ? { status: 204, body: "" } : json(404, error: { code: "not_found", message: "Flight not found" })
     else
       json(404, error: { code: "not_found", message: "No route" })
     end
+  end
+
+  def summarized(flight)
+    track = flight["track"]
+    flight.merge("track" => track && { "pointCount" => track["coordinates"].size, "sourceFormat" => track["sourceFormat"], "sourceName" => track["sourceName"] })
   end
 
   def json(status, payload) = { status: status, body: JSON.generate(payload), headers: { "Content-Type" => "application/json" } }

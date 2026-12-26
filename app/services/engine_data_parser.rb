@@ -13,7 +13,7 @@ class EngineDataParser
   MAX_GAP_SECONDS = 10   # don't integrate fuel flow across a hole in the data
   CHART_POINTS = 600
   DETAIL_POINTS = 6000   # the interactive chart viewer's resolution
-  CACHE_VERSION = 1      # bump when parsing changes, to re-read cached recordings
+  CACHE_VERSION = 2      # bump when parsing changes, to re-read cached recordings
 
   # Column name (before ";", whitespace squeezed) → channel. First match wins,
   # so "RPM" (the displayed value) beats the per-magneto RPMLEFT/RPMRIGHT.
@@ -33,13 +33,19 @@ class EngineDataParser
     "FUEL R" => [ :fuel_r, "Fuel right", "gal" ],
     "FLT" => [ :flight_hours, "Flight hours", "hrs" ],
     "TACH" => [ :tach, "Tach", "hrs" ],
-    "ENG" => [ :engine_hours, "Engine hours", "hrs" ]
+    "ENG" => [ :engine_hours, "Engine hours", "hrs" ],
+    "GPS ALTITUDE" => [ :gps_alt, "GPS altitude", "ft" ],
+    "GND SPEED" => [ :ground_speed, "Ground speed", "kt" ]
   }.freeze
   CYLINDER = /\A(EGT|CHT)(\d{1,2})\z/
 
   Channel = Struct.new(:key, :label, :unit, :values, keyword_init: true)
 
-  Recording = Struct.new(:format, :metadata, :times, :channels, keyword_init: true) do
+  MAX_BYTES = 200.megabytes # uncompressed; a full day's recording is under 50
+
+  # `track`: [sample index, latitude, longitude] where the GPS position was
+  # refreshed (see GpsTrack); empty when the monitor has no GPS.
+  Recording = Struct.new(:format, :metadata, :times, :channels, :track, keyword_init: true) do
     def [](key) = channels[key]&.values
     def samples = times.size
     def started_at = times.first
@@ -59,6 +65,30 @@ class EngineDataParser
     def engine_start = running.any? ? times[running.first] : nil
     def engine_stop = running.any? ? times[running.last] : nil
     def run_time = running.any? ? engine_stop - engine_start : 0
+
+    # The samples in a range of indexes, as a recording of its own (one leg of
+    # a recording that ran over several).
+    def slice(range)
+      from, to = range.begin, range.end
+      self.class.new(format: format, metadata: metadata, times: times[from..to],
+                     channels: channels.transform_values { |ch| ch.dup.tap { _1.values = ch.values[from..to] } },
+                     track: positions([ from, *track.to_a.map(&:first).select { _1 > from && _1 < to }, to ]).map { |i, lat, lon| [ i - from, lat, lon ] })
+    end
+
+    # [index, lat, lon] at the given samples (ascending), interpolated between
+    # refreshes; samples outside the track are left out.
+    def positions(indexes)
+      points = track.to_a
+      return [] if points.size < 2
+      k = 0
+      indexes.filter_map do |i|
+        next if i < points.first[0] || i > points.last[0]
+        k += 1 while k < points.size - 2 && points[k + 1][0] < i
+        (i0, lat0, lon0), (i1, lat1, lon1) = points[k], points[k + 1]
+        f = i1 == i0 ? 0 : (i - i0) / (i1 - i0).to_f
+        [ i, (lat0 + (lat1 - lat0) * f).round(5), (lon0 + (lon1 - lon0) * f).round(5) ]
+      end
+    end
 
     def first(key) = self[key]&.compact&.first
     def last(key) = self[key]&.compact&.last
@@ -124,8 +154,19 @@ class EngineDataParser
   def self.parse_attachment(attachment)
     return nil unless attachment&.attached?
     Rails.cache.fetch([ "engine-data", CACHE_VERSION, attachment.blob.key ], expires_in: 30.days) do
-      attachment.blob.open { |file| new(file.read, filename: attachment.filename.to_s).parse }
+      attachment.blob.open { |file| new(inflate(file.read), filename: attachment.filename.to_s).parse }
     end
+  end
+
+  # Gzipped recordings (as bulk uploads are stored) unpacked; others as they are.
+  def self.inflate(data)
+    return data unless data.byteslice(0, 2) == "\x1F\x8B".b
+    gz = Zlib::GzipReader.new(StringIO.new(data))
+    content = gz.read(MAX_BYTES + 1).to_s
+    raise Error, I18n.t("services.engine_data.too_large") if content.bytesize > MAX_BYTES
+    content
+  rescue Zlib::Error
+    raise Error, I18n.t("services.engine_data.not_a_recognized_engine_monitor")
   end
 
   def initialize(content, filename: nil)
@@ -146,7 +187,9 @@ class EngineDataParser
     local_date, utc_offset = clock(metadata)
     metadata[:utc_offset] = utc_offset
 
+    lat_at, lon_at = %w[LATITUDE LONGITUDE].map { |name| lines[header_at].split(",").index { _1.strip.upcase == name } }
     times = []
+    gps = GpsTrack.new
     values = columns.to_h { |key, _| [ key, [] ] }
     previous = nil
     lines[(header_at + 1)..].each do |line|
@@ -158,6 +201,7 @@ class EngineDataParser
       previous = local
       times << local - utc_offset
       columns.each { |key, i| values[key] << number(fields[i]) }
+      gps.add(times.size - 1, local, fields[lat_at].strip, fields[lon_at].strip) if lat_at && lon_at
     end
     raise Error, I18n.t("services.engine_data.no_data_rows_found") if times.size < 2
 
@@ -166,10 +210,31 @@ class EngineDataParser
       [ key, Channel.new(key: key, label: label, unit: unit, values: values[key]) ]
     end
     channels.reject! { |_, ch| ch.values.all?(&:nil?) }
-    Recording.new(format: "CGR-30", metadata: metadata, times: spread(times), channels: channels)
+    track = gps.points
+    clean_altitude(channels[:gps_alt], track)
+    %i[gps_alt ground_speed].each { |key| channels.delete(key) if channels[key]&.values&.all? { _1.to_f.zero? } } # no GPS connected
+    Recording.new(format: "CGR-30", metadata: metadata, times: spread(times), channels: channels, track: track)
   end
 
   private
+
+  # GPS altitudes sometimes lose a digit for a moment (1787 → 178), and
+  # before the GPS has a position they're a default; both are blanked.
+  def clean_altitude(channel, track)
+    return unless channel
+    first = track.first&.first.to_i
+    good = nil
+    dropped = 0
+    channel.values.map!.with_index do |v, i|
+      next if v.nil? || i < first
+      if good && good >= 40 && v < good * 0.2 && dropped < 30
+        dropped += 1
+        next
+      end
+      dropped = 0
+      good = v
+    end
+  end
 
   # "Aircraft ID....: N12345" → { aircraft_id: "N12345" }
   def parse_metadata(lines)

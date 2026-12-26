@@ -9,7 +9,7 @@
     <div class="grid gap-4 sm:grid-cols-2">
       <div>
         <%= label_tag :username, t(".your_airtrail_username"), class: "label" %>
-        <%= text_field_tag :username, params[:username].presence || @export.as_json[:users].first[:username], class: "input", required: true, autocomplete: "off" %>
+        <%= text_field_tag :username, params[:username].presence || @export.username, class: "input", required: true, autocomplete: "off" %>
         <p class="hint"><%= t(".airtrail_assigns_the_flights_to") %></p>
       </div>
       <div>

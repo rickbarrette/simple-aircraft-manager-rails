@@ -30,7 +30,7 @@ module AircraftArchive
   MAGIC = {
     "jpg" => [ "\xFF\xD8\xFF".b ], "jpeg" => [ "\xFF\xD8\xFF".b ], "png" => [ "\x89PNG\r\n\x1A\n".b ],
     "gif" => [ "GIF8".b ], "webp" => [ "RIFF".b ], "bmp" => [ "BM".b ], "tif" => [ "II*\x00".b, "MM\x00*".b ],
-    "tiff" => [ "II*\x00".b, "MM\x00*".b ], "pdf" => [ "%PDF-".b ]
+    "tiff" => [ "II*\x00".b, "MM\x00*".b ], "pdf" => [ "%PDF-".b ], "gz" => [ "\x1F\x8B".b ]
   }.freeze
   TEXT_EXTENSIONS = %w[txt csv gpx kml xml].freeze
   EXTENSIONS = (MAGIC.keys + TEXT_EXTENSIONS).freeze

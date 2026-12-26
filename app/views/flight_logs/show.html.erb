@@ -28,5 +28,20 @@
   </dl>
   <% if @flight_log.notes.present? %><div class="border-t border-slate-100 px-4 py-3 text-sm"><%= simple_format @flight_log.notes %></div><% end %>
 </section>
-<%= render "engine_data", flight_log: @flight_log, recording: @engine_data, error: @engine_data_error %>
+<% if @has_map %>
+  <section class="card max-w-5xl">
+    <div class="card-header"><h2 class="card-title"><%= t(".map") %></h2></div>
+    <%= render "flight_maps/map", url: map_aircraft_flight_log_path(@aircraft, @flight_log, format: :json), height: "h-[26rem]" %>
+  </section>
+<% end %>
+<% @engine_recordings.each_with_index do |r, i| %>
+  <%= turbo_frame_tag r, src: (aircraft_engine_recording_path(@aircraft, r, flight: @flight_log.id) if i.zero?), class: "block" do %>
+    <section class="card max-w-5xl"><div class="card-header">
+      <h2 class="card-title"><%= t("flight_logs.engine_data.engine_data") %></h2>
+      <% if i.zero? %><span class="text-sm text-slate-500"><%= t(".loading") %></span>
+      <% else %><%= link_to t(".show_recording", file: r.filename, duration: run_duration(r.run_seconds)), aircraft_engine_recording_path(@aircraft, r, flight: @flight_log.id), class: "link text-sm" %><% end %>
+    </div></section>
+  <% end %>
+<% end %>
+<% if @engine_recordings.empty? || @flight_log.engine_data.attached? %><%= render "engine_data", flight_log: @flight_log, recording: @engine_data, error: @engine_data_error %><% end %>
 </div>

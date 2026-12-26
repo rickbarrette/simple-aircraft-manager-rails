@@ -1,0 +1,41 @@
+<% content_for :title, t(".title", tail_number: @aircraft.tail_number) %>
+<% flight = @engine_recording.flight_logs.find { _1.id == params[:flight].to_i } %>
+<% leg = @recording && flight ? @engine_recording.leg(flight, @recording) : @recording %>
+<%= render "shared/aircraft_header", aircraft: @aircraft unless turbo_frame_request? %>
+<div class="space-y-6">
+<%= turbo_frame_tag @engine_recording, target: "_top", class: "block" do %>
+  <section class="card max-w-5xl">
+    <div class="card-header">
+      <h2 class="card-title"><%= t(".engine_recording") %></h2>
+      <div class="flex items-center gap-3 text-xs">
+        <%= link_to t(".download", file: @engine_recording.filename), rails_blob_path(@engine_recording.data, disposition: :attachment), class: "link" %>
+        <% if flight %><%= link_to t(".details"), aircraft_engine_recording_path(@aircraft, @engine_recording), class: "link" %>
+        <% elsif can?(:import_flights) %><%= delete_button t(".delete"), aircraft_engine_recording_path(@aircraft, @engine_recording), confirm: t(".delete_confirm") %><% end %>
+      </div>
+    </div>
+    <% if flight && @engine_recording.flight_logs.size > 1 %><p class="border-b border-slate-100 px-4 py-2 text-xs text-slate-500"><%= t(".one_leg", count: @engine_recording.flight_logs.size) %></p><% end %>
+    <% if leg %>
+      <%= render "engine_recordings/charts", recording: leg, shift_days: @engine_recording.clock_shift_days,
+            series_url: series_aircraft_engine_recording_path(@aircraft, @engine_recording, flight: flight&.id, format: :json) %>
+    <% else %><p class="card-body text-sm text-amber-700"><%= @error %></p><% end %>
+  </section>
+<% end %>
+<% unless turbo_frame_request? %>
+  <section class="card max-w-5xl">
+    <div class="card-header"><div><h2 class="card-title"><%= t(".flights") %></h2>
+      <p class="hint"><%= @engine_recording.links_fixed? ? t(".chosen_by_hand") : t(".matched_by_tach") %></p></div></div>
+    <% if can?(:import_flights) && @nearby.any? %>
+      <%= form_with url: aircraft_engine_recording_path(@aircraft, @engine_recording), method: :patch, class: "card-body space-y-3" do |f| %>
+        <%= hidden_field_tag "flight_ids[]", "", id: nil %>
+        <div class="max-h-80 space-y-1 overflow-y-auto">
+          <% @nearby.each do |fl| %>
+            <label class="flex items-center gap-2 text-sm"><%= check_box_tag "flight_ids[]", fl.id, @engine_recording.flight_logs.include?(fl), id: "flight_#{fl.id}", class: "h-4 w-4 rounded border-slate-300" %>
+              <span><%= fmt_date(fl.date) %> · <%= fl.route_summary.presence || "—" %> <span class="tabular-nums text-slate-500"><%= "#{fl.tach_out} → #{fl.tach_in}" if fl.tach_out && fl.tach_in %></span></span></label>
+          <% end %>
+        </div>
+        <%= f.submit t(".save_flights"), class: "btn-secondary" %>
+      <% end %>
+    <% else %><p class="card-body text-sm"><%= recording_flights(@engine_recording, @engine_recording.flight_logs) %></p><% end %>
+  </section>
+<% end %>
+</div>

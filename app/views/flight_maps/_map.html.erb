@@ -1,6 +1,6 @@
 <%# A map drawn by flight_map_controller.js. Locals: url (JSON), height (class) %>
 <% content_for :head, stylesheet_link_tag("leaflet", "data-turbo-track": "reload") unless content_for(:head).to_s.include?("leaflet") %>
-<div data-controller="flight-map" data-flight-map-url-value="<%= url %>" data-flight-map-tiles-value="<%= Setting.map_tiles? %>" data-flight-map-flight-url-value="<%= aircraft_flight_logs_path(@aircraft) %>">
+<div data-controller="flight-map" data-flight-map-url-value="<%= url %>" data-flight-map-tiles-value="<%= Setting.map_tiles? %>" data-flight-map-charts-value="<%= Rails.configuration.x.charts_url %>" data-flight-map-flight-url-value="<%= aircraft_flight_logs_path(@aircraft) %>">
   <div class="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2 text-xs text-slate-600">
     <label data-flight-map-target="colorField" hidden><%= t("flight_maps.color_by") %>
       <select class="input ml-1 inline-block w-auto py-1 text-xs" data-flight-map-target="color" data-action="flight-map#draw"></select></label>

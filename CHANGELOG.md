@@ -2,6 +2,12 @@
 
 Each release has a **version** (year.month.release, e.g. 2026.11.0) and a **build** (the exact source commit, shown on Admin → About). The newest release is first.
 
+## 2026.12.4
+
+### Changes
+
+- **Charts from your own server.** Flight maps can use a chart tile server you run: set `CHARTS_URL` to its address. They then zoom in further and stay sharp. Wherever that server has no chart, or can't be reached, the FAA's charts are used as before. Without the setting, nothing changes.
+
 ## 2026.12.3
 
 ### Changes

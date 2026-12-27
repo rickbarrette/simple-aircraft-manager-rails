@@ -99,6 +99,7 @@ class EngineRecordingsFlowTest < ActionDispatch::IntegrationTest
     get aircraft_flight_log_path(@aircraft, a)
     assert_select "turbo-frame#engine_recording_#{r.id}[src]"
     assert_select "[data-controller=flight-map]"
+    assert_select "[data-flight-map-charts-value='']" # set by CHARTS_URL
     get aircraft_engine_recording_path(@aircraft, r, flight: a.id), headers: { "Turbo-Frame" => "engine_recording_#{r.id}" }
     assert_response :success
     assert_includes response.body, "covers 2 flights"

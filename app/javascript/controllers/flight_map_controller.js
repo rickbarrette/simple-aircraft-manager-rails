@@ -4,7 +4,8 @@ import { t, locale } from "i18n"
 // The flight map: one flight's track colored by altitude, speed or
 // temperature, or all of an aircraft's flights. Leaflet loads only here.
 // Backgrounds are the FAA's sectional chart and OpenStreetMap (or none, see
-// Admin → Settings).
+// Admin → Settings). With CHARTS_URL set, charts come from our own tile server
+// first, and the FAA's fill in wherever it has none or can't be reached.
 const COLORS = [ "#2563eb", "#0891b2", "#16a34a", "#eab308", "#ea580c", "#dc2626" ]
 const RECENT = "#db2777"
 const PLAIN = "#7c3aed"
@@ -15,7 +16,7 @@ const UNITS = { altitude: "ft", speed: "kt", cht: "°F" }
 
 export default class extends Controller {
   static targets = [ "map", "status", "legend", "color", "colorField", "year", "yearField", "note" ]
-  static values = { url: String, tiles: Boolean, flightUrl: String }
+  static values = { url: String, tiles: Boolean, flightUrl: String, charts: String }
 
   async connect() {
     this.gone = false
@@ -76,6 +77,11 @@ export default class extends Controller {
     const street = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
       maxZoom: 18, zoomOffset: sharp, tileSize: 256 >> sharp, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
     })
+    if (this.chartsValue) {
+      street.addTo(this.map)
+      this.showCharts(this.ownCharts(sharp))
+      return
+    }
     this.closest = 13 - sharp // the last zoom with charts, at twice their size
     const faa = { maxZoom: this.closest, attribution: "FAA Aeronautical Information Services" }
     const sectional = L.tileLayer(`${CHARTS}/VFR_Sectional/MapServer/tile/{z}/{y}/{x}`, {
@@ -86,9 +92,34 @@ export default class extends Controller {
     const terminal = L.tileLayer(`${CHARTS}/VFR_Terminal/MapServer/tile/{z}/{y}/{x}`, { ...faa, minZoom: this.closest, maxNativeZoom: 12 })
     terminal.createTile = function (coords, done) { return chartTile(this.getTileUrl(coords), done) }
     street.addTo(this.map)
-    const charts = L.layerGroup([ sectional, terminal ])
-    L.control.layers(null, { [t("flight_map.sectional")]: charts }, { collapsed: false }).addTo(this.map)
+    this.showCharts([ sectional, terminal ])
+  }
+
+  showCharts(layers) {
+    const charts = this.L.layerGroup(layers)
+    this.L.control.layers(null, { [t("flight_map.sectional")]: charts }, { collapsed: false }).addTo(this.map)
     charts.addTo(this.map)
+  }
+
+  // Our own tiles go one or two zooms closer than the FAA's: sectionals to 13,
+  // terminal charts from 12 to 14, clear where there is no terminal chart.
+  ownCharts(sharp) {
+    this.closest = 14
+    const server = { down: false }
+    const layer = (path, service, options) => {
+      const tiles = this.L.tileLayer(`${this.chartsValue}/${path}/{z}/{x}/{y}.webp`, {
+        maxZoom: this.closest, zoomOffset: sharp, tileSize: 256 >> sharp, attribution: "FAA Aeronautical Information Services", ...options
+      })
+      tiles.createTile = function (coords, done) {
+        const at = { x: coords.x, y: coords.y, z: this._getZoomForUrl() }
+        return ownTile(server, this.getTileUrl(coords), at, service, done)
+      }
+      return tiles
+    }
+    return [
+      layer("sectional", "VFR_Sectional", { minZoom: 8 - sharp, maxNativeZoom: 13 - sharp }),
+      layer("tac", "VFR_Terminal", { minZoom: 12, maxNativeZoom: 14 - sharp })
+    ]
   }
 
   addAirports() {
@@ -204,34 +235,86 @@ function swatch(color, label) {
   return item
 }
 
-// A terminal chart tile. They're white where there's no chart; that is made
-// clear, so the sectional under it shows. (A little white is part of a chart.)
+// A terminal chart tile from the FAA.
 function chartTile(url, done) {
-  const canvas = document.createElement("canvas")
-  canvas.width = canvas.height = 256
-  const image = new Image()
-  image.crossOrigin = "anonymous"
-  image.onload = () => {
+  const canvas = tileCanvas()
+  loadImage(url).then((image) => {
     const context = canvas.getContext("2d", { willReadFrequently: true })
     context.drawImage(image, 0, 0)
-    const pixels = context.getImageData(0, 0, 256, 256)
-    const blank = []
-    const sides = [ 0, 0, 0, 0 ] // blank pixels along each side of the tile
-    for (let i = 0; i < pixels.data.length; i += 4) {
-      if (Math.min(pixels.data[i], pixels.data[i + 1], pixels.data[i + 2]) < 248) continue
-      blank.push(i + 3)
-      const [ x, y ] = [ (i / 4) % 256, Math.floor(i / 1024) ];
-      [ x === 0, x === 255, y === 0, y === 255 ].forEach((on, side) => { if (on) sides[side]++ })
-    }
-    if (blank.length > 256 * 256 * 0.1 || Math.max(...sides) > 240) {
-      for (const i of blank) pixels.data[i] = 0
-      context.putImageData(pixels, 0, 0)
-    }
+    clearBlank(context)
     done(null, canvas)
-  }
-  image.onerror = () => done(new Error(url), canvas)
-  image.src = url
+  }, () => done(new Error(url), canvas))
   return canvas
+}
+
+// A tile from our own server, or else the FAA's. If our server hangs,
+// the rest of the page goes straight to the FAA instead of waiting.
+function ownTile(server, url, at, service, done) {
+  const canvas = tileCanvas()
+  const own = server.down ? Promise.reject(new Error("down")) : ownImage(server, url)
+  own.then((image) => canvas.getContext("2d").drawImage(image, 0, 0, 256, 256))
+    .catch(() => faaTile(canvas, at, service))
+    .then(() => done(null, canvas), () => done(new Error(url), canvas))
+  return canvas
+}
+
+// A refused connection or a 404 (no current chart there) fails at once; only a
+// server that never answers is worth remembering.
+async function ownImage(server, url) {
+  try {
+    return await loadImage(url, 8000)
+  } catch (error) {
+    if (error.timedOut) server.down = true
+    throw error
+  }
+}
+
+// The FAA's tiles stop at zoom 12: closer in, the right part of one, enlarged.
+async function faaTile(canvas, { x, y, z }, service) {
+  const steps = Math.max(0, z - 12)
+  const size = 256 / 2 ** steps
+  const image = await loadImage(`${CHARTS}/${service}/MapServer/tile/${z - steps}/${y >> steps}/${x >> steps}`)
+  const context = canvas.getContext("2d", { willReadFrequently: true })
+  context.drawImage(image, (x % 2 ** steps) * size, (y % 2 ** steps) * size, size, size, 0, 0, 256, 256)
+  if (service === "VFR_Terminal") clearBlank(context)
+}
+
+function tileCanvas() {
+  const canvas = document.createElement("canvas")
+  canvas.width = canvas.height = 256
+  return canvas
+}
+
+function loadImage(url, limit) {
+  return new Promise((resolve, reject) => {
+    const image = new Image()
+    const timer = limit && setTimeout(() => {
+      image.src = ""
+      reject(Object.assign(new Error(url), { timedOut: true }))
+    }, limit)
+    image.crossOrigin = "anonymous"
+    image.onload = () => { clearTimeout(timer); resolve(image) }
+    image.onerror = () => { clearTimeout(timer); reject(new Error(url)) }
+    image.src = url
+  })
+}
+
+// The FAA's terminal tiles are white where there's no chart; that is made
+// clear, so the sectional under it shows. (A little white is part of a chart.)
+function clearBlank(context) {
+  const pixels = context.getImageData(0, 0, 256, 256)
+  const blank = []
+  const sides = [ 0, 0, 0, 0 ] // blank pixels along each side of the tile
+  for (let i = 0; i < pixels.data.length; i += 4) {
+    if (Math.min(pixels.data[i], pixels.data[i + 1], pixels.data[i + 2]) < 248) continue
+    blank.push(i + 3)
+    const [ x, y ] = [ (i / 4) % 256, Math.floor(i / 1024) ];
+    [ x === 0, x === 255, y === 0, y === 255 ].forEach((on, side) => { if (on) sides[side]++ })
+  }
+  if (blank.length > 256 * 256 * 0.1 || Math.max(...sides) > 240) {
+    for (const i of blank) pixels.data[i] = 0
+    context.putImageData(pixels, 0, 0)
+  }
 }
 
 // Leaflet takes strings as HTML.
